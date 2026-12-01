@@ -1,11 +1,15 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 
-export async function GET() {
+export async function GET(request: Request) {
     try {
+        // Window size: ?months=N (default 6, clamped to 1–36), ending at the current month
+        const requested = Number(new URL(request.url).searchParams.get('months'));
+        const windowSize = Number.isFinite(requested) && requested > 0 ? Math.min(Math.floor(requested), 36) : 6;
+
         const months: string[] = [];
         const now = new Date();
-        for (let i = 5; i >= 0; i--) {
+        for (let i = windowSize - 1; i >= 0; i--) {
             const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
             const y = d.getFullYear();
             const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -30,7 +34,7 @@ export async function GET() {
         const transactions = await prisma.transaction.findMany({
             where: {
                 date: { gte: earliestMonth },
-                toWalletId: null
+                OR: [{ toWalletId: null }, { category: { group: 'SAVINGS' } }]
             },
             include: { category: true }
         });
@@ -89,6 +93,8 @@ export async function GET() {
                 if (grp === 'INCOME') {
                     totalIncomeLimit += limit;
                     totalIncomeActual += actual;
+                } else if (grp === 'SAVINGS') {
+                    // Savings budgets are targets (more is better) — reported in byGroup only
                 } else {
                     totalExpenseLimit += limit;
                     totalExpenseActual += actual;
@@ -102,7 +108,7 @@ export async function GET() {
                     limit,
                     actual,
                     diff: actual - limit,
-                    isOver: limit > 0 && actual > limit
+                    isOver: grp !== 'SAVINGS' && limit > 0 && actual > limit
                 });
             }
 
@@ -119,7 +125,7 @@ export async function GET() {
                 status = 'warning';
             }
 
-            const overspentCategories = categoryBreakdown.filter(c => c.isOver);
+            const overspentCategories = categoryBreakdown.filter(c => c.isOver && c.group !== 'SAVINGS');
 
             return {
                 month: m,

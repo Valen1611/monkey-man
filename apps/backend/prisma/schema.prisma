@@ -4,7 +4,7 @@ generator client {
 
 datasource db {
   provider = "sqlite"
-  url      = "file:./monkey-man.db"
+  url      = env("DATABASE_URL")
 }
 
 model Wallet {
@@ -35,6 +35,10 @@ model Transaction {
   date        String
   description String?
   isAutomatic Boolean  @default(false)
+
+  /// Whether `amount` was added to the wallet (true) or taken from it (false). Kept on the row because
+  /// the category can be deleted or change group later. Null on older rows: derived from the category.
+  creditsWallet Boolean?
   
   categoryId  String?
   category    Category? @relation(fields: [categoryId], references: [id])
@@ -44,6 +48,12 @@ model Transaction {
 
   toWalletId  String?
   toWallet    Wallet?  @relation("WalletTransfers", fields: [toWalletId], references: [id])
+
+  /// Only for SAVINGS-group transactions: which savings account the money went to / came from.
+  /// Sign convention for SAVINGS: amount > 0 = wallet → savings (deposit), amount < 0 = savings → wallet.
+  /// Null = "unallocated" savings (e.g. auto-ingested), assignable from the Savings screen.
+  savingsAccountId String?
+  savingsAccount   SavingsAccount? @relation(fields: [savingsAccountId], references: [id], onDelete: SetNull)
 }
 
 model Budget {
@@ -88,6 +98,14 @@ model WorkerLog {
   createdAt DateTime @default(now())
 }
 
+/// Emails already turned into a transaction. Outlives the transaction on purpose: deleting one
+/// in the app must not bring it back on the next sync.
+model ImportedEmail {
+  messageId     String   @id
+  transactionId String
+  createdAt     DateTime @default(now())
+}
+
 model SyncState {
   id          String   @id @default(cuid())
   serviceName String   @unique
@@ -95,3 +113,61 @@ model SyncState {
   updatedAt   DateTime @updatedAt
 }
 
+
+// ─── Savings ──────────────────────────────────────────────────────────────────
+// Savings are NOT wallets. Wallets hold spendable money; a SavingsAccount is where saved money
+// lives (plain savings, fixed-term deposit, broker, crypto…). Its value is derived from:
+//   + SAVINGS transactions linked to it (deposits / withdrawals from wallets)
+//   + SavingsMovement rows (opening balance, yield, adjustments)
+//   ± InvestmentTrade cash effects, plus holdings valued at the latest AssetQuote
+
+model SavingsAccount {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  color       String   @default("#0d9488")
+  kind        String   @default("SAVINGS") // SAVINGS | FIXED_TERM | INVESTMENT | CRYPTO | OTHER
+  institution String?
+  goalAmount  Float?
+  goalDate    String? // YYYY-MM-DD
+  notes       String?
+  isArchived  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  transactions Transaction[]
+  movements    SavingsMovement[]
+  trades       InvestmentTrade[]
+}
+
+model SavingsMovement {
+  id        String         @id @default(cuid())
+  accountId String
+  account   SavingsAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  date      String
+  type      String // OPENING | YIELD | ADJUSTMENT
+  amount    Float // signed for ADJUSTMENT; positive for OPENING / YIELD
+  note      String?
+  createdAt DateTime       @default(now())
+}
+
+model InvestmentTrade {
+  id        String         @id @default(cuid())
+  accountId String
+  account   SavingsAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  date      String
+  side      String // BUY | SELL
+  assetType String // STOCK | CEDEAR | BOND | ETF | FUND | CRYPTO | OTHER
+  ticker    String // normalized upper-case
+  assetName String?
+  quantity  Float
+  price     Float // per unit
+  fees      Float          @default(0)
+  note      String?
+  createdAt DateTime       @default(now())
+}
+
+/// Latest known price per ticker, entered manually (no market data feed).
+model AssetQuote {
+  ticker    String   @id
+  price     Float
+  updatedAt DateTime @updatedAt
+}

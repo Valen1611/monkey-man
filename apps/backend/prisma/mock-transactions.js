@@ -1,4 +1,8 @@
 const { PrismaClient } = require('@prisma/client');
+if (process.env.MONKEY_ENV === 'live') {
+  console.error('Refusing to run: this script writes fake data and MONKEY_ENV=live.');
+  process.exit(1);
+}
 const path = require('path');
 const { createTransactionWithBalance } = require(path.join(__dirname, '../src/lib/transactionOperations.js'));
 
@@ -187,7 +191,7 @@ async function clearMockData(clearAll = false) {
     let newBalance = 0;
     for (const t of txs) {
       const isInternal = Boolean(t.toWalletId);
-      const isIncome = t.category && t.category.group === 'INCOME';
+      const isIncome = t.creditsWallet ?? (t.category && t.category.group === 'INCOME');
 
       if (isInternal) {
         if (t.walletId === wallet.id) newBalance -= t.amount;

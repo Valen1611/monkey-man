@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 
-export async function GET() {
+export async function GET(request: Request) {
     try {
-        // Generate the last 6 calendar months (YYYY-MM) ending at the current month
+                // Window size: ?months=N (default 6, clamped to 1–36), ending at the current month
+        const requested = Number(new URL(request.url).searchParams.get('months'));
+        const windowSize = Number.isFinite(requested) && requested > 0 ? Math.min(Math.floor(requested), 36) : 6;
+
         const months: string[] = [];
         const now = new Date();
-        for (let i = 5; i >= 0; i--) {
+        for (let i = windowSize - 1; i >= 0; i--) {
             const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
             const y = d.getFullYear();
             const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -15,11 +18,12 @@ export async function GET() {
 
         const earliestMonth = months[0];
 
-        // Fetch transactions from the last 6 months, excluding internal wallet transfers
+        // Fetch transactions in the window, excluding internal wallet transfers
         const transactions = await prisma.transaction.findMany({
             where: {
                 date: { gte: earliestMonth },
-                toWalletId: null
+                // Exclude wallet↔wallet transfers, but keep savings even if recorded as a transfer
+                OR: [{ toWalletId: null }, { category: { group: 'SAVINGS' } }]
             },
             include: {
                 category: {
@@ -28,7 +32,7 @@ export async function GET() {
             }
         });
 
-        // Initialize 6 months map with zeroed groups
+        // Initialize months map with zeroed groups
         const monthMap = new Map<string, {
             month: string;
             byGroup: Record<string, number>;
@@ -58,10 +62,10 @@ export async function GET() {
 
         const results = months.map((m) => {
             const entry = monthMap.get(m)!;
+            // Spending only — savings is reported separately in byGroup.SAVINGS
             const expenseTotal =
                 (entry.byGroup.FIXED || 0) +
-                (entry.byGroup.VARIABLE || 0) +
-                (entry.byGroup.SAVINGS || 0);
+                (entry.byGroup.VARIABLE || 0);
 
             return {
                 month: m,

@@ -16,6 +16,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
             walletId?: string;
             toWalletId?: string | null;
             isAutomatic?: boolean;
+            savingsAccountId?: string | null;
         } = {};
 
         if (body.amount !== undefined) {
@@ -29,6 +30,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         if (body.walletId !== undefined) updates.walletId = body.walletId;
         if (body.toWalletId !== undefined) updates.toWalletId = body.toWalletId;
         if (body.isAutomatic !== undefined) updates.isAutomatic = Boolean(body.isAutomatic);
+        if (body.savingsAccountId !== undefined) updates.savingsAccountId = body.savingsAccountId || null;
 
         const updated = await updateTransactionWithBalance(prisma, id, updates);
         return NextResponse.json(updated);

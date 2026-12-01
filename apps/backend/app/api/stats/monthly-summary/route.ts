@@ -17,7 +17,8 @@ export async function GET(request: NextRequest) {
         const transactions = await prisma.transaction.findMany({
             where: {
                 date: { startsWith: month },
-                toWalletId: null // Exclude internal wallet transfers
+                // Exclude wallet↔wallet transfers, but keep savings even if recorded as a transfer
+                OR: [{ toWalletId: null }, { category: { group: 'SAVINGS' } }]
             },
             include: {
                 category: {
@@ -47,8 +48,9 @@ export async function GET(request: NextRequest) {
             }
         }
 
-        const totalExpenses = totalFixed + totalVariable + totalSavings;
-        const remaining = totalIncome - totalExpenses;
+        // Saving is not spending: expenses.total = fixed + variable; savings reported on its own
+        const totalExpenses = totalFixed + totalVariable;
+        const remaining = totalIncome - totalExpenses - totalSavings;
         const spentPercentage = totalIncome > 0 ? Math.round((totalExpenses / totalIncome) * 100) : 0;
 
         return NextResponse.json({
@@ -60,6 +62,7 @@ export async function GET(request: NextRequest) {
                 variable: totalVariable,
                 savings: totalSavings
             },
+            saved: totalSavings,
             remaining,
             spentPercentage
         });

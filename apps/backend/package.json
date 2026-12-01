@@ -8,9 +8,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node worker/rules/__tests__/parser-rules.test.js && node worker/sources/__tests__/routing.test.js && node worker/gmail/__tests__/watch.test.js",
+    "test": "node worker/gmail/__tests__/import.test.js && node src/lib/__tests__/balances.test.js && node worker/rules/__tests__/parser-rules.test.js && node worker/sources/__tests__/routing.test.js && node worker/gmail/__tests__/watch.test.js",
     "simulate:uber": "node worker/simulate.js",
     "db:seed": "node prisma/seed.js",
+    "db:demo": "node prisma/demo-seed.js",
     "mock:seed": "node prisma/mock-transactions.js seed",
     "mock:clear": "node prisma/mock-transactions.js clear"
   },

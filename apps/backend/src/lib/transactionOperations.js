@@ -14,7 +14,60 @@
  *     source wallet balance += amount
  * - EXPENSE (FIXED, VARIABLE, SAVINGS, or uncategorized):
  *     source wallet balance -= amount
+ *   SAVINGS amounts are signed: > 0 moves money wallet → savings, < 0 brings it back
+ *   (the same "-= amount" rule then credits the wallet).
+ *
+ * The applied direction is stored in `creditsWallet`, and reversals use it rather than the category.
+ * A transaction left without a category keeps its direction, so uncategorizing never moves money.
+ *
+ * sourceMessageId (the email it came from) is recorded in the same database transaction. Its unique
+ * key makes a second import of that email fail as a whole, balance included.
+ *
+ * savingsAccountId is only kept for SAVINGS-group transactions; it's cleared otherwise.
  */
+
+const { toStoredDate } = require('./localDate');
+
+/** Direction a transaction should have under a given category group. */
+function creditsWalletFor(group, isTransfer) {
+  return group === 'INCOME' && !isTransfer;
+}
+
+/** Direction that was actually applied to the wallet. `t` needs its category loaded. */
+function appliedCreditsWallet(t) {
+  return t.creditsWallet ?? creditsWalletFor(t.category ? t.category.group : null, Boolean(t.toWalletId));
+}
+
+/** Applies a transaction to its wallet(s), or undoes it with direction = -1. */
+async function applyToWallets(tx, t, credits, direction = 1) {
+  await tx.wallet.update({
+    where: { id: t.walletId },
+    data: { balance: { increment: direction * (credits ? t.amount : -t.amount) } },
+  });
+  if (t.toWalletId) {
+    await tx.wallet.update({
+      where: { id: t.toWalletId },
+      data: { balance: { increment: direction * t.amount } },
+    });
+  }
+}
+
+/** Returns the savings account id to store, validating it exists and isn't archived. */
+async function resolveSavingsAccountId(tx, group, savingsAccountId) {
+  if (group !== 'SAVINGS' || !savingsAccountId) return null;
+  const account = await tx.savingsAccount.findUnique({ where: { id: savingsAccountId } });
+  if (!account || account.isArchived) {
+    throw new Error('Invalid or archived savings account');
+  }
+  return account.id;
+}
+
+const TX_INCLUDE = {
+  category: true,
+  wallet: true,
+  toWallet: true,
+  savingsAccount: { select: { id: true, name: true, color: true } },
+};
 async function createTransactionWithBalance(prisma, data) {
   return await prisma.$transaction(async (tx) => {
     const wallet = await tx.wallet.findUnique({ where: { id: data.walletId } });
@@ -37,45 +90,36 @@ async function createTransactionWithBalance(prisma, data) {
       }
     }
 
+    const savingsAccountId = await resolveSavingsAccountId(
+      tx,
+      category ? category.group : null,
+      data.savingsAccountId
+    );
+
+    const creditsWallet = creditsWalletFor(
+      category ? category.group : null,
+      Boolean(data.isInternalTransfer || data.toWalletId)
+    );
+
     const transaction = await tx.transaction.create({
       data: {
         amount: data.amount,
-        date: data.date || new Date().toISOString(),
+        date: toStoredDate(data.date),
         description: data.description || null,
         categoryId: category ? category.id : null,
         walletId: data.walletId,
         toWalletId: data.toWalletId || null,
         isAutomatic: data.isAutomatic !== undefined ? Boolean(data.isAutomatic) : false,
+        creditsWallet,
+        savingsAccountId,
       },
-      include: { category: true, wallet: true, toWallet: true },
+      include: TX_INCLUDE,
     });
 
-    const group = category ? category.group : null;
-    const isTransfer = Boolean(data.isInternalTransfer || group === 'TRANSFER' || data.toWalletId);
-    const isIncome = group === 'INCOME';
+    await applyToWallets(tx, transaction, creditsWallet);
 
-    if (isTransfer) {
-      await tx.wallet.update({
-        where: { id: data.walletId },
-        data: { balance: { decrement: data.amount } },
-      });
-      if (data.toWalletId) {
-        await tx.wallet.update({
-          where: { id: data.toWalletId },
-          data: { balance: { increment: data.amount } },
-        });
-      }
-    } else if (isIncome) {
-      await tx.wallet.update({
-        where: { id: data.walletId },
-        data: { balance: { increment: data.amount } },
-      });
-    } else {
-      // Default: expense (FIXED, VARIABLE, SAVINGS, or uncategorized)
-      await tx.wallet.update({
-        where: { id: data.walletId },
-        data: { balance: { decrement: data.amount } },
-      });
+    if (data.sourceMessageId) {
+      await tx.importedEmail.create({ data: { messageId: data.sourceMessageId, transactionId: transaction.id } });
     }
 
     return transaction;
@@ -93,33 +137,7 @@ async function deleteTransactionWithBalance(prisma, id) {
     });
     if (!t) return null;
 
-    const group = t.category ? t.category.group : null;
-    const isTransfer = group === 'TRANSFER' || Boolean(t.toWalletId);
-    const isIncome = group === 'INCOME';
-
-    if (isTransfer) {
-      await tx.wallet.update({
-        where: { id: t.walletId },
-        data: { balance: { increment: t.amount } },
-      });
-      if (t.toWalletId) {
-        await tx.wallet.update({
-          where: { id: t.toWalletId },
-          data: { balance: { decrement: t.amount } },
-        });
-      }
-    } else if (isIncome) {
-      await tx.wallet.update({
-        where: { id: t.walletId },
-        data: { balance: { decrement: t.amount } },
-      });
-    } else {
-      // Reverse expense
-      await tx.wallet.update({
-        where: { id: t.walletId },
-        data: { balance: { increment: t.amount } },
-      });
-    }
+    await applyToWallets(tx, t, appliedCreditsWallet(t), -1);
 
     await tx.transaction.delete({ where: { id } });
     return t;
@@ -138,32 +156,8 @@ async function updateTransactionWithBalance(prisma, id, updates) {
     if (!oldT) throw new Error('Transaction not found');
 
     // 1. Reverse old balance changes
-    const oldGroup = oldT.category ? oldT.category.group : null;
-    const oldIsTransfer = oldGroup === 'TRANSFER' || Boolean(oldT.toWalletId);
-    const oldIsIncome = oldGroup === 'INCOME';
-
-    if (oldIsTransfer) {
-      await tx.wallet.update({
-        where: { id: oldT.walletId },
-        data: { balance: { increment: oldT.amount } },
-      });
-      if (oldT.toWalletId) {
-        await tx.wallet.update({
-          where: { id: oldT.toWalletId },
-          data: { balance: { decrement: oldT.amount } },
-        });
-      }
-    } else if (oldIsIncome) {
-      await tx.wallet.update({
-        where: { id: oldT.walletId },
-        data: { balance: { decrement: oldT.amount } },
-      });
-    } else {
-      await tx.wallet.update({
-        where: { id: oldT.walletId },
-        data: { balance: { increment: oldT.amount } },
-      });
-    }
+    const oldCredits = appliedCreditsWallet(oldT);
+    await applyToWallets(tx, oldT, oldCredits, -1);
 
     // 2. Validate new wallets if provided
     const newWalletId = updates.walletId !== undefined ? updates.walletId : oldT.walletId;
@@ -178,54 +172,91 @@ async function updateTransactionWithBalance(prisma, id, updates) {
       if (!toWallet || toWallet.isDeleted) throw new Error('Invalid or deleted destination wallet');
     }
 
+    // Savings account only applies to SAVINGS-group transactions
+    const newCategoryId = updates.categoryId !== undefined ? updates.categoryId || null : oldT.categoryId;
+    const newCategory = newCategoryId ? await tx.category.findUnique({ where: { id: newCategoryId } }) : null;
+    const newSavingsAccountId = await resolveSavingsAccountId(
+      tx,
+      newCategory ? newCategory.group : null,
+      updates.savingsAccountId !== undefined ? updates.savingsAccountId : oldT.savingsAccountId
+    );
+
+    const newCredits = newCategory
+      ? creditsWalletFor(newCategory.group, Boolean(newToWalletId))
+      : oldCredits && !newToWalletId;
+
     // 3. Update the record
     const updated = await tx.transaction.update({
       where: { id },
       data: {
         ...(updates.description !== undefined ? { description: updates.description } : {}),
         ...(updates.amount !== undefined ? { amount: updates.amount } : {}),
-        ...(updates.date !== undefined ? { date: updates.date } : {}),
+        ...(updates.date !== undefined ? { date: toStoredDate(updates.date) } : {}),
         ...(updates.categoryId !== undefined ? { categoryId: updates.categoryId || null } : {}),
         ...(updates.walletId !== undefined ? { walletId: updates.walletId } : {}),
         ...(updates.toWalletId !== undefined ? { toWalletId: updates.toWalletId || null } : {}),
         ...(updates.isAutomatic !== undefined ? { isAutomatic: Boolean(updates.isAutomatic) } : {}),
+        savingsAccountId: newSavingsAccountId,
+        creditsWallet: newCredits,
       },
-      include: { category: true, wallet: true, toWallet: true },
+      include: TX_INCLUDE,
     });
 
     // 4. Apply new balance changes
-    const newGroup = updated.category ? updated.category.group : null;
-    const newIsTransfer = newGroup === 'TRANSFER' || Boolean(updated.toWalletId);
-    const newIsIncome = newGroup === 'INCOME';
-
-    if (newIsTransfer) {
-      await tx.wallet.update({
-        where: { id: updated.walletId },
-        data: { balance: { decrement: newAmount } },
-      });
-      if (updated.toWalletId) {
-        await tx.wallet.update({
-          where: { id: updated.toWalletId },
-          data: { balance: { increment: newAmount } },
-        });
-      }
-    } else if (newIsIncome) {
-      await tx.wallet.update({
-        where: { id: updated.walletId },
-        data: { balance: { increment: newAmount } },
-      });
-    } else {
-      await tx.wallet.update({
-        where: { id: updated.walletId },
-        data: { balance: { decrement: newAmount } },
-      });
-    }
+    await applyToWallets(tx, updated, newCredits);
 
     return updated;
   });
 }
 
+/**
+ * Updates a category. Moving it in or out of INCOME flips its transactions' direction, so their
+ * wallets are corrected in the same database transaction.
+ */
+async function updateCategoryWithBalance(prisma, id, data) {
+  return await prisma.$transaction(async (tx) => {
+    const transactions = await tx.transaction.findMany({ where: { categoryId: id }, include: { category: true } });
+    const category = await tx.category.update({ where: { id }, data });
+
+    for (const t of transactions) {
+      const before = appliedCreditsWallet(t);
+      // Untouched group: keep what was applied
+      const after = t.category.group === category.group ? before : creditsWalletFor(category.group, Boolean(t.toWalletId));
+      if (after !== before) {
+        await applyToWallets(tx, { ...t, toWalletId: null }, before, -1);
+        await applyToWallets(tx, { ...t, toWalletId: null }, after);
+      }
+      if (t.creditsWallet !== after) {
+        await tx.transaction.update({ where: { id: t.id }, data: { creditsWallet: after } });
+      }
+    }
+    return category;
+  });
+}
+
+/**
+ * Deletes a category. Its transactions become uncategorized and keep their direction (balances
+ * don't move), its rules are unlinked and its budgets deleted.
+ */
+async function deleteCategory(prisma, id) {
+  await prisma.$transaction(async (tx) => {
+    const category = await tx.category.findUniqueOrThrow({ where: { id } });
+    // Older rows have no stored direction: record it while the group is still known
+    await tx.transaction.updateMany({
+      where: { categoryId: id, creditsWallet: null, toWalletId: null },
+      data: { creditsWallet: creditsWalletFor(category.group, false) },
+    });
+    await tx.transaction.updateMany({ where: { categoryId: id }, data: { categoryId: null } });
+    await tx.parserRule.updateMany({ where: { categoryId: id }, data: { categoryId: null } });
+    await tx.budget.deleteMany({ where: { categoryId: id } });
+    await tx.category.delete({ where: { id } });
+  });
+}
+
 module.exports = {
+  updateCategoryWithBalance,
+  deleteCategory,
+  TX_INCLUDE,
   createTransactionWithBalance,
   deleteTransactionWithBalance,
   updateTransactionWithBalance,

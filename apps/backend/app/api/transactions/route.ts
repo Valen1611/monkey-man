@@ -5,7 +5,7 @@ export async function GET() {
     try {
         const transactions = await prisma.transaction.findMany({
             orderBy: { id: 'desc' },
-            include: { category: true, wallet: true, toWallet: true }
+            include: { category: true, wallet: true, toWallet: true, savingsAccount: { select: { id: true, name: true, color: true } } }
         });
         return NextResponse.json(transactions);
     } catch (error) {
@@ -35,6 +35,7 @@ export async function POST(request: Request) {
             walletId: body.walletId,
             toWalletId: body.toWalletId || null,
             isAutomatic: body.isAutomatic !== undefined ? Boolean(body.isAutomatic) : false,
+            savingsAccountId: body.savingsAccountId || null,
         });
 
         return NextResponse.json(transaction, { status: 201 });
