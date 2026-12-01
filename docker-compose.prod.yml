@@ -7,8 +7,8 @@ services:
   frontend:
     build:
       context: .
+      target: frontend
       args:
-        APP_NAME: frontend
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:7070}
         NEXT_PUBLIC_API_SECRET: ${NEXT_PUBLIC_API_SECRET:-}
     ports:
@@ -28,8 +28,7 @@ services:
     image: monkey-live-backend
     build:
       context: .
-      args:
-        APP_NAME: backend
+      target: backend
     env_file:
       - ./.env
     volumes:
