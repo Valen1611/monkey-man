@@ -95,21 +95,20 @@ Open `.env` and fill in the required variables:
 
 ### 3. Starting the Services
 
-Start the development stack with Docker Compose:
+There are two independent instances, each with its own database. They can run at the same time.
 
-```bash
-docker compose up -d
-```
+| | Live (the one you use) | Dev (for coding) |
+|---|---|---|
+| Start / update | `docker compose -f docker-compose.prod.yml up -d --build` | `docker compose up -d` |
+| Stop | `docker compose -f docker-compose.prod.yml down` | `docker compose down` |
+| Logs | `docker compose -f docker-compose.prod.yml logs -f --tail 100` | `docker compose logs -f --tail 100` |
+| Frontend / backend | `:7071` / `:7070` | `:7171` / `:7170` |
+| Code | built image, changes only when rebuilt with the command above | hot reload |
+| Database | `data/live/monkey-man.db` | `apps/backend/prisma/monkey-man.db` (mock data) |
+| Gmail listener | yes | no (would steal live's Pub/Sub messages) |
 
-This launches three containers:
-- `frontend` on `http://localhost:7071`
-- `backend` on `http://localhost:7070`
-- `listener` running the background ingestion worker with hot reload
-
-To stop the services:
-```bash
-docker compose down
-```
+Live snapshots its database to `data/live/backups/` on every backend start (newest 30 kept) and refuses
+schema changes that would drop data. Regenerate dev's mock data with `docker compose exec backend pnpm --filter backend db:demo --yes`.
 
 ---
 
@@ -146,12 +145,7 @@ Monkey-Man is designed to be completely provider-agnostic. All email parsers are
 
 ### 6. Production Deployment
 
-To run optimized production builds:
-
-```bash
-docker compose -f docker-compose.prod.yml up -d --build
-```
-
+See [Starting the Services](#3-starting-the-services): `docker compose -f docker-compose.prod.yml up -d --build` builds and runs `docker-compose.prod.yml`.
 
 ---
 

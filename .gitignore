@@ -68,3 +68,12 @@ apps/backend/worker/sources/custom/*
 apps/backend/dumps/*
 !apps/backend/dumps/.gitkeep
 apps/backend/processed-message-ids.json
+
+# Live instance data
+/data/
+
+# Personal seeds
+apps/backend/prisma/seed-data.local.js
+
+# Database backups
+apps/backend/prisma/backups/

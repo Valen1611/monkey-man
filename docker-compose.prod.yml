@@ -1,18 +1,21 @@
+# LIVE instance: real data, built image (code edits do nothing until you rebuild:
+# docker compose -f docker-compose.prod.yml up -d --build).
+# For coding use docker-compose.yml, which has its own database and ports.
+name: monkey-live
+
 services:
   frontend:
     build:
       context: .
       args:
         APP_NAME: frontend
-        PORT: 7071
-    env_file:
-      - ./.env
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:7070}
+        NEXT_PUBLIC_API_SECRET: ${NEXT_PUBLIC_API_SECRET:-}
     ports:
       - "7071:7071"
     environment:
+      - TZ=America/Argentina/Buenos_Aires
       - PORT=7071
-      # NEXT_PUBLIC_API_URL and NEXT_PUBLIC_API_SECRET are intentionally NOT overridden here
-      # so they are read from .env — change them there.
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:7071/"]
       interval: 30s
@@ -22,21 +25,26 @@ services:
     restart: always
 
   backend:
+    image: monkey-live-backend
     build:
       context: .
       args:
         APP_NAME: backend
-        PORT: 7070
     env_file:
       - ./.env
     volumes:
+      - ./data/live:/data
       - ./secrets:/app/secrets:ro
       - ./custom-parsers:/app/apps/backend/worker/sources/custom
+      - ./apps/backend/dumps:/app/apps/backend/dumps
     ports:
       - "7070:7070"
     environment:
+      - TZ=America/Argentina/Buenos_Aires
       - PORT=7070
       - GOOGLE_APPLICATION_CREDENTIALS=/app/secrets/gcp-key.json
+      - MONKEY_ENV=live
+      - DATABASE_URL=file:/data/monkey-man.db
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:7070/"]
       interval: 30s
@@ -45,19 +53,23 @@ services:
       start_period: 30s
     restart: always
 
+  # The ONLY Gmail listener. A second one on the same Pub/Sub subscription would steal messages.
   listener:
-    build:
-      context: .
-      args:
-        APP_NAME: backend
+    image: monkey-live-backend
     depends_on:
       backend:
         condition: service_healthy
     env_file:
       - ./.env
     volumes:
+      - ./data/live:/data
       - ./secrets:/app/secrets:ro
       - ./custom-parsers:/app/apps/backend/worker/sources/custom
+      - ./apps/backend/dumps:/app/apps/backend/dumps
     environment:
+      - TZ=America/Argentina/Buenos_Aires
       - GOOGLE_APPLICATION_CREDENTIALS=/app/secrets/gcp-key.json
+      - MONKEY_ENV=live
+      - DATABASE_URL=file:/data/monkey-man.db
+    command: ["node", "worker/index.js"]
     restart: always

@@ -1,12 +1,14 @@
 #!/bin/sh
+# Live web servers. The worker overrides this command in docker-compose.prod.yml.
 set -e
 
-# Database initialization (backend only — frontend skips this)
-if [ -d "apps/${APP_NAME}/prisma" ] && [ -f "apps/${APP_NAME}/prisma/schema.prisma" ]; then
-  echo "🔧 Running database migrations..."
-  npx prisma db push --schema=apps/${APP_NAME}/prisma/schema.prisma --skip-generate
-  echo "🌱 Running database seed..."
-  node apps/${APP_NAME}/prisma/seed.js
+if [ "$APP_NAME" = backend ]; then
+  echo "Backing up database..."
+  node prisma/backup.js
+  echo "Applying schema..."
+  # Without --accept-data-loss, this stops instead of dropping data.
+  node_modules/.bin/prisma db push --skip-generate
+  node prisma/seed.js
 fi
 
-exec node apps/${APP_NAME}/server.js
+exec node_modules/.bin/next start

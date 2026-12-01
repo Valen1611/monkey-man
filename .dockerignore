@@ -4,14 +4,14 @@ apps/*/node_modules
 .next
 apps/*/.next
 .git
-.env*
+**/.env*
 secrets
 **/secrets
 *key.json
 *.key
 *.pem
-*.db
-*.db-journal
+**/*.db
+**/*.db-journal
 apps/backend/dumps
 apps/backend/processed-message-ids.json
 personal-rules.js
@@ -22,3 +22,6 @@ apps/backend/worker/sources/custom
 Dockerfile
 .dockerignore
 .atl
+data
+apps/backend/prisma/backups
+**/*.tsbuildinfo

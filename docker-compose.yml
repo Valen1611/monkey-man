@@ -1,44 +1,46 @@
+# DEV instance: hot reload, mock data, no Gmail listener. Runs alongside the live instance
+# (docker-compose.prod.yml). To exercise the worker here: pnpm --filter backend simulate:uber
+name: monkey-dev
+
 services:
   frontend:
-    image: node:22-slim
+    image: node:22-bookworm-slim
     working_dir: /app
     env_file:
       - ./.env
     volumes:
       - .:/app
+      - /app/data # hide the live database from dev
       # Keep container pnpm installs and Turbopack caches (run as root) OUT of the host tree.
       - /app/node_modules
       - /app/apps/frontend/node_modules
       - /app/apps/frontend/.next
       - /app/.pnpm-store
     ports:
-      - "7071:7071"
+      - "7171:7171"
     environment:
-      - PORT=7071
+      - PORT=7171
       - HOSTNAME=0.0.0.0
       - CI=true
-      # NEXT_PUBLIC_API_URL and NEXT_PUBLIC_API_SECRET are intentionally NOT overridden here
-      # so they are read from .env — change them there.
+      - TZ=America/Argentina/Buenos_Aires
+      - NEXT_PUBLIC_API_URL=http://localhost:7170
     command: sh -c "corepack enable && pnpm install --ignore-scripts && pnpm --filter frontend dev"
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://localhost:7071/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://localhost:7171/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 60s
-    restart: always
+    restart: "no"
 
   backend:
-    image: node:22-slim
-    build:
-      context: .
-      args:
-        APP_NAME: backend
+    image: node:22-bookworm-slim
     env_file:
       - ./.env
     working_dir: /app
     volumes:
       - .:/app
+      - /app/data # hide the live database from dev
       - ./secrets:/app/secrets:ro
       - ./custom-parsers:/app/apps/backend/worker/sources/custom
       # Keep container pnpm installs (run as root) OUT of the host tree.
@@ -46,44 +48,21 @@ services:
       - /app/apps/backend/node_modules
       - /app/.pnpm-store
     ports:
-      - "7070:7070"
+      - "7170:7170"
       - "5555:5555"
     environment:
-      - PORT=7070
+      - PORT=7170
       - HOSTNAME=0.0.0.0
       - CI=true
+      - TZ=America/Argentina/Buenos_Aires
       - GOOGLE_APPLICATION_CREDENTIALS=/app/secrets/gcp-key.json
+      - MONKEY_ENV=dev
+      - DATABASE_URL=file:/app/apps/backend/prisma/monkey-man.db # mock data
     command: sh -c "corepack enable && apt-get update && apt-get install -y openssl && pnpm install --ignore-scripts && pnpm --filter backend exec prisma generate && pnpm --filter backend exec prisma db push && pnpm --filter backend db:seed && pnpm --filter backend dev"
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://localhost:7070/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://localhost:7170/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 60s
-    restart: always
-
-  listener:
-    image: node:22-slim
-    build:
-      context: .
-      args:
-        APP_NAME: backend
-    depends_on:
-      backend:
-        condition: service_healthy
-    env_file:
-      - ./.env
-    working_dir: /app
-    volumes:
-      - .:/app
-      - ./secrets:/app/secrets:ro
-      - ./custom-parsers:/app/apps/backend/worker/sources/custom
-      # Keep container pnpm installs (run as root) OUT of the host tree.
-      - /app/node_modules
-      - /app/apps/backend/node_modules
-      - /app/.pnpm-store
-    environment:
-      - CI=true
-      - GOOGLE_APPLICATION_CREDENTIALS=/app/secrets/gcp-key.json
-    command: sh -c "corepack enable && apt-get update && apt-get install -y openssl && pnpm install --ignore-scripts && pnpm --filter backend exec prisma generate && pnpm --filter backend dev:worker"
-    restart: always
+    restart: "no"

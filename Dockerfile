@@ -1,41 +1,26 @@
-FROM node:22-slim AS base
-ENV PNPM_HOME="/pnpm"
-ENV PATH="$PNPM_HOME:$PATH"
+# Image for the live instance (docker-compose.prod.yml). Keeps full node_modules because the
+# Gmail worker and the Prisma CLI need them at runtime.
+FROM node:22-bookworm-slim
 RUN apt-get update -y && apt-get install -y openssl curl && rm -rf /var/lib/apt/lists/*
 RUN corepack enable
-
-FROM base AS builder
 WORKDIR /app
+ENV CI=true
+# Manifests first: dependencies (1.5 GB) are only reinstalled when these change, not on every edit
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/backend/package.json apps/backend/
+COPY apps/frontend/package.json apps/frontend/
+RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY . .
-# Install dependencies without scripts to avoid approve-builds error
-RUN pnpm config set ignore-scripts true && pnpm install --no-frozen-lockfile
-# Manually generate prisma client
-RUN pnpm --filter backend exec prisma generate
 
-# Pass app name as arg (e.g. frontend, backend)
 ARG APP_NAME
-RUN pnpm --filter ${APP_NAME} build
+# Inlined into the browser bundle at build time, so they must be build args.
+ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_API_SECRET
+ENV APP_NAME=${APP_NAME} NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} NEXT_PUBLIC_API_SECRET=${NEXT_PUBLIC_API_SECRET}
+RUN if [ "$APP_NAME" = backend ]; then pnpm --filter backend exec prisma generate; fi
+# Throwaway DB path: nothing at build time may reach real data.
+RUN DATABASE_URL=file:/tmp/build.db pnpm --filter ${APP_NAME} build && rm -rf apps/${APP_NAME}/.next/cache
 
-FROM base AS runner
-WORKDIR /app
-ENV NODE_ENV=production
-ARG APP_NAME
-ENV APP_NAME=${APP_NAME}
-ARG PORT=3000
-ENV PORT=${PORT}
-
-COPY --from=builder /app/apps/${APP_NAME}/public ./apps/${APP_NAME}/public
-COPY --from=builder --chown=node:node /app/apps/${APP_NAME}/.next/standalone ./
-COPY --from=builder --chown=node:node /app/apps/${APP_NAME}/.next/static ./apps/${APP_NAME}/.next/static
-# Copy prisma directory for sqlite db
-COPY --from=builder --chown=node:node /app/apps/${APP_NAME}/prism[a] ./apps/${APP_NAME}/prisma
-# Copy worker entry point (backend only; harmless if absent for frontend)
-COPY --from=builder --chown=node:node /app/apps/${APP_NAME}/worke[r] ./apps/${APP_NAME}/worker
-# Copy prisma CLI for runtime db push (backend only; harmless if absent for frontend)
-COPY --from=builder --chown=node:node /app/node_modules/prism[a] ./node_modules/prisma
-COPY --from=builder --chown=node:node /app/node_modules/@prisma/engine[s] ./node_modules/@prisma/engines
-
-ENV HOSTNAME="0.0.0.0"
-
-COPY --chown=node:node docker-entrypoint.sh ./docker-entrypoint.sh
-CMD ["sh", "-c", "./docker-entrypoint.sh"]
+ENV NODE_ENV=production HOSTNAME=0.0.0.0
+WORKDIR /app/apps/${APP_NAME}
+CMD ["sh", "/app/docker-entrypoint.sh"]
