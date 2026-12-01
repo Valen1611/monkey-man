@@ -5,7 +5,9 @@ const { getEmailBody, getEmailBodyHtml } = require('./parser');
 const { routeSource, routingHeaders } = require('../sources');
 const { applyRules } = require('../rules/rules');
 const { dumpEmailToFile } = require('./dump');
-const { isProcessed, markProcessed, getLastHistoryId, setLastHistoryId } = require('./processed');
+const {
+  isProcessed, markProcessed, getLastHistoryId, setLastHistoryId, getPendingIds, addPending, removePending
+} = require('./processed');
 const { createTransactionWithBalance } = require('../../src/lib/transactionOperations');
 
 const pubSubClient = new PubSub({
@@ -20,8 +22,13 @@ const oauth2Client = new google.auth.OAuth2(
 oauth2Client.setCredentials({ refresh_token: process.env.GOOGLE_REFRESH_TOKEN });
 const gmail = google.gmail({ version: 'v1', auth: oauth2Client });
 
+const RETRY_INTERVAL_MS = 5 * 60 * 1000;
+
 // Default description for transfers between user's own accounts
 const INTERNAL_TRANSFER_DESCRIPTION = 'Internal Transfer';
+
+const isNotFound = (e) => Number(e.code ?? e.status ?? (e.response && e.response.status)) === 404;
+const isAlreadyImported = (e) => e.code === 'P2002' && String(e.meta && e.meta.target).includes('messageId');
 
 // Process a single email: route + dump + parse + transaction creation
 async function processMessage(messageId) {
@@ -80,12 +87,7 @@ async function processMessage(messageId) {
 
   // Wallet is required by DB schema: if no wallets exist at all, skip until one is created
   if (!finalData.walletId) {
-    await logEvent(
-      'error',
-      `ID: ${messageId} | source=${source.id} - No wallets exist in database. ` +
-      `Transaction skipped. Create at least one wallet in the UI or database.`
-    );
-    return;
+    throw new Error('No wallets exist in database. Create at least one in the UI.');
   }
 
   const finalDescription = finalData.customDescription
@@ -103,11 +105,38 @@ async function processMessage(messageId) {
       toWalletId: finalData.toWalletId,
       isInternalTransfer: finalData.isInternalTransfer,
       isAutomatic: true,
+      sourceMessageId: messageId,
     });
     await markProcessed(messageId);
     console.log(`🔴 [Gmail] Transaction saved: ${finalDescription} for $${finalData.amount}`);
   } catch (dbError) {
-    await logEvent('error', `Prisma Error: ${dbError.message}`);
+    if (isAlreadyImported(dbError)) {
+      await logEvent('skip', `ID: ${messageId} | source=${source.id} - Already imported.`);
+      await markProcessed(messageId);
+      return;
+    }
+    throw dbError;
+  }
+}
+
+/** Processes one email, queueing it for retry if it fails so the cursor can safely move on. */
+async function processOrQueue(messageId) {
+  if (await isProcessed(messageId)) {
+    console.log(`⏭️ [Gmail] Already processed ${messageId} (skip)`);
+    await removePending(messageId);
+    return;
+  }
+  try {
+    await processMessage(messageId);
+    await removePending(messageId);
+  } catch (e) {
+    if (isNotFound(e)) {
+      await logEvent('skip', `ID: ${messageId} - Deleted from Gmail before it could be read.`);
+      await markProcessed(messageId);
+      await removePending(messageId);
+    } else if (await addPending(messageId, e.message)) {
+      await logEvent('error', `Error in ${messageId}, will retry: ${e.message}`);
+    }
   }
 }
 
@@ -123,15 +152,7 @@ async function processLabel() {
   console.log(`🔴 [Gmail] Label scan: ${messages.length} message(s) found in label.`);
 
   for (const msg of messages) {
-    if (await isProcessed(msg.id)) {
-      console.log(`⏭️ [Gmail] Already processed ${msg.id} (skip)`);
-      continue;
-    }
-    try {
-      await processMessage(msg.id);
-    } catch (e) {
-      await logEvent('error', `Error in ${msg.id}: ${e.message}`);
-    }
+    await processOrQueue(msg.id);
   }
 }
 
@@ -169,15 +190,7 @@ async function processHistory(startHistoryId) {
   console.log(`🔴 [Gmail] History ${startHistoryId}: ${ids.size} new message(s).`);
 
   for (const messageId of ids) {
-    if (await isProcessed(messageId)) {
-      console.log(`⏭️ [Gmail] Already processed ${messageId} (skip)`);
-      continue;
-    }
-    try {
-      await processMessage(messageId);
-    } catch (e) {
-      await logEvent('error', `Error in ${messageId}: ${e.message}`);
-    }
+    await processOrQueue(messageId);
   }
 
   if (latestHistoryId && latestHistoryId > startHistoryId) {
@@ -199,13 +212,32 @@ async function anchorCurrentHistoryId() {
   }
 }
 
-async function processNewMail(notificationHistoryId) {
+// Every sync goes through one queue: on boot the catch-up and the backlog of push notifications
+// arrive together, and running both at once imported the same email twice.
+let syncQueue = Promise.resolve();
+let lastSyncFailed = false;
+function processNewMail(notificationHistoryId) {
+  const run = syncQueue.then(async () => {
+    lastSyncFailed = true;
+    await syncMail(notificationHistoryId);
+    lastSyncFailed = false;
+  });
+  syncQueue = run.catch(() => {}); // a failed sync must not block the next one
+  return run;
+}
+
+async function syncMail(notificationHistoryId) {
+  for (const id of await getPendingIds()) await processOrQueue(id);
+
   const lastHistoryId = await getLastHistoryId();
 
   if (lastHistoryId) {
     try {
       await processHistory(lastHistoryId);
     } catch (e) {
+      // Only an expired cursor (404) justifies the fallback: it re-anchors, so doing it on a network
+      // error would skip everything in between
+      if (!isNotFound(e)) throw e;
       // Fallback to full label scan if history is invalid or expired (>7 days)
       console.error('🔴 [Gmail] Invalid history ID, falling back to label scan:', e.message);
       await processLabel();
@@ -229,7 +261,19 @@ async function catchUp() {
   await processNewMail(null);
 }
 
+/** Retries without waiting for the next email to arrive. Does nothing when there's nothing to retry. */
+async function retryIfNeeded() {
+  if (!lastSyncFailed && (await getPendingIds()).length === 0) return;
+  try {
+    await catchUp();
+  } catch (e) {
+    console.error('🔴 [Gmail] Retry failed, will try again:', e.message);
+  }
+}
+
 async function startGmailListener() {
+  setInterval(retryIfNeeded, RETRY_INTERVAL_MS).unref();
+
   const subscription = pubSubClient.subscription(subscriptionName);
   console.log(`🔴 [Gmail] Listening for push messages on subscription "${subscriptionName}"...`);
 
@@ -259,4 +303,4 @@ async function startGmailListener() {
   });
 }
 
-module.exports = { startGmailListener, catchUp, processNewMail };
+module.exports = { startGmailListener, catchUp, processNewMail, retryIfNeeded, gmail };

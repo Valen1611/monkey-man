@@ -3,6 +3,7 @@ const { PrismaClient } = require('@prisma/client');
 const GMAIL_SERVICE = 'gmail';
 const HISTORY_KEY = 'lastHistoryId';
 const IDS_KEY = 'processedIds';
+const PENDING_KEY = 'pendingIds'; // emails that failed and must be retried
 const WATCH_EXPIRATION_KEY = 'watchExpiration';
 
 const prisma = new PrismaClient();
@@ -13,7 +14,7 @@ let state = null;
 async function loadState() {
   if (state) return state;
 
-  state = { ids: new Set(), lastHistoryId: null };
+  state = { ids: new Set(), pending: new Map(), lastHistoryId: null };
 
   try {
     // Load processed message IDs from SyncState
@@ -22,6 +23,13 @@ async function loadState() {
       try {
         const parsed = JSON.parse(idsRecord.lastSync);
         if (Array.isArray(parsed)) parsed.forEach((id) => state.ids.add(id));
+      } catch { /* ignore malformed */ }
+    }
+
+    const pendingRecord = await prisma.syncState.findUnique({ where: { serviceName: `${GMAIL_SERVICE}:${PENDING_KEY}` } });
+    if (pendingRecord) {
+      try {
+        state.pending = new Map(Object.entries(JSON.parse(pendingRecord.lastSync)));
       } catch { /* ignore malformed */ }
     }
 
@@ -75,6 +83,30 @@ async function persistHistoryId() {
   }
 }
 
+async function persistPending() {
+  const lastSync = JSON.stringify(Object.fromEntries(state.pending));
+  const serviceName = `${GMAIL_SERVICE}:${PENDING_KEY}`;
+  // Errors propagate: if this can't be saved, the history cursor must not advance
+  await prisma.syncState.upsert({ where: { serviceName }, update: { lastSync }, create: { serviceName, lastSync } });
+}
+
+async function getPendingIds() {
+  return [...(await loadState()).pending.keys()];
+}
+
+/** Queues an email for retry. Returns false when it was already queued with the same error. */
+async function addPending(id, error) {
+  const { pending } = await loadState();
+  if (pending.get(id) === error) return false;
+  pending.set(id, error);
+  await persistPending();
+  return true;
+}
+
+async function removePending(id) {
+  if ((await loadState()).pending.delete(id)) await persistPending();
+}
+
 async function isProcessed(id) {
   return (await loadState()).ids.has(id);
 }
@@ -126,6 +158,9 @@ async function setWatchExpiration(expiration) {
 }
 
 module.exports = {
+  getPendingIds,
+  addPending,
+  removePending,
   isProcessed,
   markProcessed,
   getLastHistoryId,
