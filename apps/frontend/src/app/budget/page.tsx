@@ -7,8 +7,9 @@ import BudgetGroupCard from "@/src/components/Budget/BudgetGroupCard";
 import AddCategoryModal from "@/src/components/Budget/AddCategoryModal";
 import InteractiveBudgetModal from "@/src/components/Budget/InteractiveBudgetModal";
 import BudgetCharts from "@/src/components/BudgetCharts";
-import BudgetHistoryView from "@/src/components/Budget/BudgetHistoryView";
+import Link from "next/link";
 import { moneyFormat } from "@/src/utils/utils";
+import { localMonth } from "@/src/utils/dates";
 
 const BUDGET_GROUPS = [
   { key: "INCOME", label: "Income", emoji: "💰", color: "#22c55e" },
@@ -18,9 +19,8 @@ const BUDGET_GROUPS = [
 ];
 
 export default function BudgetPage() {
-  const currentMonthStr = new Date().toISOString().slice(0, 7);
+  const currentMonthStr = localMonth();
   const [month, setMonth] = useState(currentMonthStr);
-  const [activeTab, setActiveTab] = useState<"current" | "history">("current");
   const [rolloverFeedback, setRolloverFeedback] = useState<string | null>(null);
   const [addCategoryModal, setAddCategoryModal] = useState<{ isOpen: boolean; groupName: string; groupLabel: string }>({
     isOpen: false,
@@ -82,39 +82,20 @@ export default function BudgetPage() {
 
   return (
     <div className="flex-1 p-4 mt-8 w-full max-w-lg xl:max-w-6xl mx-auto flex flex-col gap-8">
-      {/* Top View Mode Switcher */}
-      <div className="flex justify-center">
-        <div className="p-1.5 rounded-2xl bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] flex gap-2">
-          <button
-            onClick={() => setActiveTab("current")}
-            className={`px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
-              activeTab === "current"
-                ? "bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] text-blue-600 scale-95"
-                : "text-gray-500 hover:text-gray-800"
-            }`}
-          >
-            Monthly Targets
-          </button>
-          <button
-            onClick={() => setActiveTab("history")}
-            className={`px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
-              activeTab === "history"
-                ? "bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] text-blue-600 scale-95"
-                : "text-gray-500 hover:text-gray-800"
-            }`}
-          >
-            Historical Compliance
-          </button>
-        </div>
+      {/* Long-term compliance lives in Stats now */}
+      <div className="flex justify-end -mb-4">
+        <Link
+          href="/stats"
+          className="text-xs font-semibold text-blue-600 px-4 py-2 rounded-xl bg-surface aero-sm transition-all"
+        >
+          Budget history in Stats →
+        </Link>
       </div>
 
-      {activeTab === "history" ? (
-        <BudgetHistoryView />
-      ) : (
         <div className="flex flex-col xl:flex-row gap-8">
           <div className="flex-1 flex flex-col gap-8">
             {/* Header / Month Selector + Rollover Action */}
-            <div className="p-6 rounded-[20px] bg-[#e0e0e0] shadow-[inset_11px_11px_16px_#a4a4a4,_inset_-11px_-11px_10px_#ffffff]">
+            <div className="p-6 rounded-2xl bg-surface aero-xl">
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div>
                   <h2 className="text-xl font-bold text-gray-700">
@@ -130,12 +111,12 @@ export default function BudgetPage() {
                     type="month"
                     value={month}
                     onChange={(e) => setMonth(e.target.value)}
-                    className="p-3 rounded-xl bg-[#e0e0e0] shadow-[5px_5px_10px_#bebebe,_-5px_-5px_10px_#ffffff] outline-none text-gray-700 font-bold text-sm"
+                    className="p-3 rounded-xl bg-surface aero outline-none text-gray-700 font-bold text-sm"
                   />
                   <button
                     onClick={handleRollover}
                     disabled={rolloverMutation.isPending}
-                    className="px-4 py-3 rounded-xl bg-[#e0e0e0] shadow-[4px_4px_8px_#bebebe,_-4px_-4px_8px_#ffffff] hover:shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] active:scale-95 text-xs font-black text-gray-700 hover:text-blue-600 transition-all flex items-center gap-1.5 disabled:opacity-50"
+                    className="px-4 py-3 rounded-xl bg-surface aero text-xs font-black text-gray-700 hover:text-blue-600 transition-all flex items-center gap-1.5 disabled:opacity-50"
                     title="Copy budget limits from previous month"
                   >
                     <span>🔄</span>
@@ -206,7 +187,7 @@ export default function BudgetPage() {
                 })}
 
                 {/* Disposable Income Summary */}
-                <div className="p-5 rounded-[20px] bg-gradient-to-br from-[#e0e0e0] to-[#d8d8d8] shadow-[8px_8px_16px_#bebebe,_-8px_-8px_16px_#ffffff] flex justify-between items-center border-2 border-gray-300/50">
+                <div className="p-5 rounded-2xl bg-gradient-to-br from-[#e0e0e0] to-[#d8d8d8] aero-lg flex justify-between items-center border-2 border-gray-300/50">
                   <div>
                     <h3 className="text-sm font-black text-gray-600 uppercase tracking-wider">
                       Disposable Income
@@ -234,7 +215,6 @@ export default function BudgetPage() {
             </div>
           )}
         </div>
-      )}
 
       {/* Add Category Modal */}
       <AddCategoryModal

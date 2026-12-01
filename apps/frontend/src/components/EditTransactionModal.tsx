@@ -5,6 +5,7 @@ import { useCategories } from "@/src/hooks/useCategories";
 import { useWallets } from "@/src/hooks/useWallets";
 import { useUpdateTransaction } from "@/src/hooks/useTransactions";
 import { Transaction } from "@/src/services/transactionService";
+import { localDay, parseDate } from "@/src/utils/dates";
 
 interface EditTransactionModalProps {
   transaction: Transaction | null;
@@ -32,7 +33,7 @@ export default function EditTransactionModal({
     if (transaction) {
       setAmount(String(transaction.amount));
       setDescription(transaction.description || "");
-      setDate(transaction.date ? transaction.date.slice(0, 10) : "");
+      setDate(transaction.date ? localDay(parseDate(transaction.date)) : "");
       setCategoryId(transaction.categoryId || "");
       setWalletId(transaction.walletId || "");
       setToWalletId(transaction.toWalletId || "");
@@ -55,7 +56,8 @@ export default function EditTransactionModal({
         updates: {
           amount: parsedAmount,
           description: description.trim() || undefined,
-          date: date || undefined,
+          // Unchanged day: leave it out so an imported transaction keeps its time
+          date: date && date !== localDay(parseDate(transaction.date)) ? date : undefined,
           categoryId: categoryId || undefined,
           walletId: walletId || undefined,
           toWalletId: isTransfer ? toWalletId || undefined : null as any,
@@ -71,7 +73,7 @@ export default function EditTransactionModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg p-6 sm:p-8 rounded-[28px] bg-[#e0e0e0] shadow-[15px_15px_30px_#bebebe,_-15px_-15px_30px_#ffffff] flex flex-col gap-6 max-h-[92vh] overflow-y-auto custom-scrollbar">
+      <div className="relative w-full max-w-lg p-6 sm:p-8 rounded-2xl bg-surface aero-xl flex flex-col gap-6 max-h-[92vh] overflow-y-auto custom-scrollbar">
         {/* Modal Header */}
         <div className="flex justify-between items-center">
           <div>
@@ -84,7 +86,7 @@ export default function EditTransactionModal({
           </div>
           <button
             onClick={onClose}
-            className="w-10 h-10 rounded-xl bg-[#e0e0e0] shadow-[4px_4px_8px_#bebebe,_-4px_-4px_8px_#ffffff] hover:shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] text-gray-600 font-bold active:scale-95 transition-all flex items-center justify-center text-lg"
+            className="aero-close"
           >
             ✕
           </button>
@@ -102,7 +104,7 @@ export default function EditTransactionModal({
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               required
-              className="w-full p-3.5 text-xl font-black text-gray-800 rounded-xl bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] outline-none"
+              className="w-full p-3.5 text-xl font-black text-gray-800 rounded-xl bg-surface aero-in outline-none"
             />
           </div>
 
@@ -116,7 +118,7 @@ export default function EditTransactionModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Description"
-              className="w-full p-3 rounded-xl bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] outline-none text-sm font-semibold text-gray-700"
+              className="w-full p-3 rounded-xl bg-surface aero-in outline-none text-sm font-semibold text-gray-700"
             />
           </div>
 
@@ -128,7 +130,7 @@ export default function EditTransactionModal({
             <select
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
-              className="w-full p-3 rounded-xl bg-[#e0e0e0] shadow-[5px_5px_10px_#bebebe,_-5px_-5px_10px_#ffffff] outline-none text-sm font-bold text-gray-700"
+              className="w-full p-3 rounded-xl bg-surface aero outline-none text-sm font-bold text-gray-700"
             >
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -146,7 +148,7 @@ export default function EditTransactionModal({
             <select
               value={walletId}
               onChange={(e) => setWalletId(e.target.value)}
-              className="w-full p-3 rounded-xl bg-[#e0e0e0] shadow-[5px_5px_10px_#bebebe,_-5px_-5px_10px_#ffffff] outline-none text-sm font-bold text-gray-700"
+              className="w-full p-3 rounded-xl bg-surface aero outline-none text-sm font-bold text-gray-700"
             >
               {wallets.map((w) => (
                 <option key={w.id} value={w.id}>
@@ -165,7 +167,7 @@ export default function EditTransactionModal({
               <select
                 value={toWalletId}
                 onChange={(e) => setToWalletId(e.target.value)}
-                className="w-full p-3 rounded-xl bg-[#e0e0e0] shadow-[5px_5px_10px_#bebebe,_-5px_-5px_10px_#ffffff] outline-none text-sm font-bold text-gray-700"
+                className="w-full p-3 rounded-xl bg-surface aero outline-none text-sm font-bold text-gray-700"
               >
                 <option value="">Select destination...</option>
                 {wallets
@@ -188,7 +190,7 @@ export default function EditTransactionModal({
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full p-3 rounded-xl bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] outline-none text-sm font-bold text-gray-700"
+              className="w-full p-3 rounded-xl bg-surface aero-in outline-none text-sm font-bold text-gray-700"
             />
           </div>
 
@@ -197,14 +199,14 @@ export default function EditTransactionModal({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-3.5 rounded-xl bg-[#e0e0e0] shadow-[5px_5px_10px_#bebebe,_-5px_-5px_10px_#ffffff] hover:shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] text-sm font-extrabold text-gray-600 active:scale-95 transition-all"
+              className="flex-1 py-3.5 rounded-xl bg-surface aero text-sm font-extrabold text-gray-600 transition-all"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={updateMutation.isPending || !amount}
-              className="flex-1 py-3.5 rounded-xl bg-[#e0e0e0] shadow-[5px_5px_10px_#bebebe,_-5px_-5px_10px_#ffffff] hover:shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] text-sm font-extrabold text-blue-600 disabled:opacity-50 active:scale-95 transition-all"
+              className="flex-1 py-3.5 rounded-xl aero-primary text-sm font-bold disabled:opacity-50 transition-all"
             >
               {updateMutation.isPending ? "Updating..." : "Save Changes"}
             </button>

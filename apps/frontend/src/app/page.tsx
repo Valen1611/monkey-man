@@ -3,9 +3,8 @@
 import { useState, useEffect } from "react";
 import SkeuomorphicWalletDeck from "../components/Wallet/SkeuomorphicCard";
 import BudgetOverview from "../components/Home/BudgetOverview";
-import ExpenseTrend from "../components/Home/ExpenseTrend";
 import LiveTransactionFeed from "../components/Home/LiveTransactionFeed";
-import PendingCategorizationDrawer from "../components/Home/PendingCategorizationDrawer";
+import SavingsTile from "../components/Home/SavingsTile";
 import QuickAddTransactionModal from "../components/Home/QuickAddTransactionModal";
 
 export default function Home() {
@@ -42,6 +41,9 @@ export default function Home() {
         {/* Left Column: All Wallets stacked vertically */}
         <div className="shrink-0 w-full xl:w-[350px] flex flex-col items-center xl:items-start">
           <SkeuomorphicWalletDeck />
+          <div className="mt-6">
+            <SavingsTile />
+          </div>
         </div>
 
         {/* Right Main Dashboard Area */}
@@ -51,35 +53,30 @@ export default function Home() {
             <div className="flex-1 w-full min-w-0">
               <BudgetOverview />
             </div>
-            <div className="w-full 2xl:w-[390px] shrink-0 flex flex-col">
-              <LiveTransactionFeed onAddTransaction={() => setIsQuickAddOpen(true)} />
+            {/* On 2xl the feed matches the overview's height (absolute fill) and scrolls internally */}
+            <div className="w-full 2xl:w-[400px] shrink-0 relative h-[600px] 2xl:h-auto">
+              <div className="absolute inset-0">
+                <LiveTransactionFeed onAddTransaction={() => setIsQuickAddOpen(true)} />
+              </div>
             </div>
-          </div>
-
-          {/* Bottom Row: 6-Month Expense Trend across the width */}
-          <div className="w-full">
-            <ExpenseTrend />
           </div>
         </div>
       </div>
-
-      {/* Pending Categorization Drawer - slides in on hover */}
-      <PendingCategorizationDrawer />
 
       {/* Floating Action Button (FAB) for Quick Add Transaction */}
       <div className="fixed bottom-6 right-6 z-40">
         <button
           onClick={() => setIsQuickAddOpen(true)}
-          className="group flex items-center gap-3 px-5 py-3.5 rounded-full bg-[#e0e0e0] shadow-[8px_8px_16px_#bebebe,_-8px_-8px_16px_#ffffff] hover:shadow-[inset_4px_4px_8px_#bebebe,_inset_-4px_-4px_8px_#ffffff] active:scale-95 transition-all"
+          className="group flex items-center gap-3 pl-2.5 pr-4 py-2.5 rounded-full bg-surface aero-lg transition-all"
           title="Quick Transaction (Press 'N')"
         >
-          <span className="w-8 h-8 rounded-full bg-[#e0e0e0] shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] flex items-center justify-center text-blue-600 font-black text-xl group-hover:rotate-90 transition-transform">
+          <span className="w-9 h-9 rounded-full bg-blue-600 text-white shadow-[0_4px_10px_rgba(37,99,235,0.35),inset_0_1px_0_rgba(255,255,255,0.35)] flex items-center justify-center font-bold text-xl group-hover:rotate-90 transition-transform">
             +
           </span>
-          <span className="text-sm font-black text-gray-700 tracking-tight pr-1">
+          <span className="text-sm font-bold text-gray-700 tracking-tight pr-1">
             Quick Add
           </span>
-          <kbd className="hidden sm:inline-block text-[10px] font-mono px-2 py-0.5 rounded bg-gray-300/60 text-gray-500 font-bold">
+          <kbd className="hidden sm:inline-block text-[10px] font-mono px-1.5 py-0.5 rounded-md aero-in-sm text-gray-500 font-semibold">
             N
           </kbd>
         </button>

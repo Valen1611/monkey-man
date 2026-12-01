@@ -9,6 +9,8 @@ export interface MonthlySummary {
         variable: number;
         savings: number;
     };
+    /** Net moved into savings this month (not part of expenses.total). */
+    saved: number;
     remaining: number;
     spentPercentage: number;
 }

@@ -46,11 +46,11 @@ export default function BudgetGroupCard({
     const isOverAllocated = unallocated !== undefined && unallocated < 0;
 
     return (
-        <div className="rounded-[20px] bg-[#e0e0e0] shadow-[8px_8px_16px_#bebebe,_-8px_-8px_16px_#ffffff] overflow-hidden">
+        <div className="rounded-2xl bg-surface aero-lg overflow-hidden">
             {/* Group Header - Clickable to expand/collapse */}
             <div
                 onClick={() => setIsExpanded(!isExpanded)}
-                className="p-5 cursor-pointer hover:bg-[#d8d8d8] transition-colors flex items-center justify-between"
+                className="p-5 cursor-pointer hover:bg-sky-100 transition-colors flex items-center justify-between"
             >
                 <div className="flex items-center gap-3 flex-1 min-w-0">
                     {/* Expand/Collapse Icon */}
@@ -101,7 +101,7 @@ export default function BudgetGroupCard({
                             e.stopPropagation();
                             onOpenInteractive();
                         }}
-                        className="w-9 h-9 rounded-xl bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] hover:shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] active:scale-95 transition-all flex items-center justify-center text-purple-600 font-black text-lg"
+                        className="w-9 h-9 rounded-xl bg-surface aero-sm transition-all flex items-center justify-center text-purple-600 font-black text-lg"
                         title={`Interactive budget for ${groupLabel}`}
                     >
                         🎚️
@@ -113,7 +113,7 @@ export default function BudgetGroupCard({
                             e.stopPropagation();
                             onAddCategory();
                         }}
-                        className="w-9 h-9 rounded-xl bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] hover:shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] active:scale-95 transition-all flex items-center justify-center text-blue-600 font-black text-lg"
+                        className="w-9 h-9 rounded-xl bg-surface aero-sm transition-all flex items-center justify-center text-blue-600 font-black text-lg"
                         title={`Add category to ${groupLabel}`}
                     >
                         +
@@ -123,9 +123,9 @@ export default function BudgetGroupCard({
 
             {/* Group Progress Bar */}
             <div className="px-5 pb-3">
-                <div className="h-2.5 w-full bg-[#d2d2d2] rounded-full overflow-hidden shadow-[inset_1px_1px_3px_#bebebe,_inset_-1px_-1px_3px_#ffffff]">
+                <div className="h-2.5 w-full bg-surface-lo rounded-full overflow-hidden aero-in-sm">
                     <div
-                        className="h-full transition-all duration-500 rounded-full"
+                        className="h-full transition-all duration-500 rounded-full aero-fill"
                         style={{
                             width: `${percentage}%`,
                             backgroundColor: isOver ? '#ef4444' : groupColor,
@@ -137,7 +137,7 @@ export default function BudgetGroupCard({
             {/* Expanded Content - Categories List */}
             {isExpanded && (
                 <div className="px-5 pb-5">
-                    <div className="p-3 rounded-[16px] bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#c2c2c2,_inset_-3px_-3px_6px_#ffffff] flex flex-col divide-y divide-gray-300/50">
+                    <div className="p-3 rounded-2xl bg-surface aero-in flex flex-col divide-y divide-gray-300/50">
                         {categories.length === 0 ? (
                             <div className="text-center py-6 text-sm text-gray-400 font-semibold">
                                 No categories in this group yet.

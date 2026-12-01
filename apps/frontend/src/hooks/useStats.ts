@@ -1,16 +1,18 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { statsService } from '../services/statsService';
 
-export function useMonthlyExpenses() {
+export function useMonthlyExpenses(months = 6) {
     return useQuery({
-        queryKey: ['monthlyExpenses'],
-        queryFn: statsService.getMonthlyExpenses
+        queryKey: ['monthlyExpenses', months],
+        queryFn: () => statsService.getMonthlyExpenses(months),
+        placeholderData: keepPreviousData
     });
 }
 
-export function useBudgetHistory() {
+export function useBudgetHistory(months = 6) {
     return useQuery({
-        queryKey: ['budgetHistory'],
-        queryFn: statsService.getBudgetHistory
+        queryKey: ['budgetHistory', months],
+        queryFn: () => statsService.getBudgetHistory(months),
+        placeholderData: keepPreviousData
     });
 }

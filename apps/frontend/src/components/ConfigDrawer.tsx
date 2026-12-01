@@ -64,7 +64,7 @@ export default function ConfigDrawer({
 
       {/* Sliding Sidebar Panel */}
       <aside
-        className={`absolute right-0 top-0 bottom-0 w-full max-w-sm sm:max-w-md bg-[#e0e0e0] shadow-[-12px_0_30px_rgba(0,0,0,0.12)] border-l border-gray-300/60 flex flex-col justify-between p-6 sm:p-8 transform transition-transform duration-300 ease-out overflow-y-auto custom-scrollbar ${
+        className={`absolute right-0 top-0 bottom-0 w-full max-w-sm sm:max-w-md bg-pane shadow-[-6px_0_24px_rgba(0,18,48,0.5)] border-l-[7px] border-sky-200/60 flex flex-col justify-between p-6 sm:p-8 transform transition-transform duration-300 ease-out overflow-y-auto custom-scrollbar ${
           isOpen ? "translate-x-0 pointer-events-auto" : "translate-x-full pointer-events-none"
         }`}
       >
@@ -72,7 +72,7 @@ export default function ConfigDrawer({
           {/* Header */}
           <div className="flex justify-between items-center pb-4 border-b border-gray-300/60">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] flex items-center justify-center text-lg">
+              <div className="w-10 h-10 rounded-2xl bg-surface aero-in flex items-center justify-center text-lg">
                 ⚙️
               </div>
               <div>
@@ -87,7 +87,7 @@ export default function ConfigDrawer({
 
             <button
               onClick={onClose}
-              className="w-10 h-10 rounded-xl bg-[#e0e0e0] shadow-[4px_4px_8px_#bebebe,_-4px_-4px_8px_#ffffff] hover:shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] text-gray-600 font-bold active:scale-95 transition-all flex items-center justify-center text-lg"
+              className="aero-close"
               title="Close menu"
             >
               ✕
@@ -109,11 +109,11 @@ export default function ConfigDrawer({
                   onClick={onClose}
                   className={`p-4 rounded-2xl flex items-start gap-4 transition-all ${
                     isActive
-                      ? "bg-[#e0e0e0] shadow-[inset_4px_4px_8px_#bebebe,_inset_-4px_-4px_8px_#ffffff] scale-98"
-                      : "bg-[#e0e0e0] shadow-[5px_5px_10px_#bebebe,_-5px_-5px_10px_#ffffff] hover:scale-98 hover:shadow-[inset_2px_2px_5px_#bebebe,_inset_-2px_-2px_5px_#ffffff]"
+                      ? "aero-in-lg"
+                      : "bg-surface aero"
                   }`}
                 >
-                  <div className="w-12 h-12 rounded-xl bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] flex items-center justify-center text-2xl shrink-0">
+                  <div className="w-12 h-12 rounded-xl bg-surface aero-sm flex items-center justify-center text-2xl shrink-0">
                     {item.icon}
                   </div>
                   <div className="flex flex-col gap-0.5 min-w-0">
@@ -151,6 +151,15 @@ export default function ConfigDrawer({
               Esc
             </kbd>
           </div>
+          {/* Credit for bundled third-party icons (MIT) */}
+          <a
+            href="https://github.com/microsoft/fluentui-emoji"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 text-[10.5px] text-gray-400 hover:text-gray-600 transition-colors"
+          >
+            Transaction icons: Microsoft Fluent Emoji (MIT)
+          </a>
         </div>
       </aside>
     </div>

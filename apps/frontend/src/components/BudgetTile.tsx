@@ -74,9 +74,9 @@ export default function BudgetTile({ category, budget, yearMonth }: BudgetTilePr
             </span>
 
             {/* Progress bar */}
-            <div className="flex-1 h-2 bg-[#d2d2d2] rounded-full overflow-hidden shadow-[inset_1px_1px_2px_#c0c0c0,_inset_-1px_-1px_2px_#f8f8f8]">
+            <div className="flex-1 h-2 bg-surface-lo rounded-full overflow-hidden aero-in-sm">
                 <div
-                    className="h-full rounded-full transition-all duration-500"
+                    className="h-full rounded-full transition-all duration-500 aero-fill"
                     style={{
                         width: `${percentage}%`,
                         backgroundColor: isOverBudget ? "#ef4444" : category.color,
@@ -95,7 +95,7 @@ export default function BudgetTile({ category, budget, yearMonth }: BudgetTilePr
                             onChange={(e) => setEditLimit(e.target.value)}
                             onKeyDown={handleKeyDown}
                             onBlur={handleSave}
-                            className="w-20 py-0.5 px-2 text-xs rounded-lg bg-[#e0e0e0] shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] outline-none text-gray-700 font-bold ring-1 ring-amber-400/60"
+                            className="w-20 py-0.5 px-2 text-xs rounded-lg bg-surface aero-in-sm outline-none text-gray-700 font-bold ring-1 ring-amber-400/60"
                             placeholder="Limit"
                         />
                         <button

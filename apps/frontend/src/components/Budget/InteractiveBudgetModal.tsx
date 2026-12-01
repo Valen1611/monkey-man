@@ -243,7 +243,7 @@ export default function InteractiveBudgetModal({
             {/* Modal */}
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
                 <div 
-                    className="w-full max-w-4xl bg-[#e0e0e0] rounded-[24px] shadow-[10px_10px_30px_#bebebe,_-10px_-10px_30px_#ffffff] p-8 pointer-events-auto animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col"
+                    className="w-full max-w-4xl bg-surface rounded-2xl aero-xl p-8 pointer-events-auto animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col"
                     onClick={(e) => e.stopPropagation()}
                 >
                     {/* Header */}
@@ -256,7 +256,7 @@ export default function InteractiveBudgetModal({
                         </div>
                         <button
                             onClick={onClose}
-                            className="w-10 h-10 rounded-xl bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] hover:shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] active:scale-95 transition-all flex items-center justify-center text-gray-600 font-bold text-xl"
+                            className="aero-close"
                         >
                             ✕
                         </button>
@@ -414,7 +414,7 @@ export default function InteractiveBudgetModal({
                                     })}
 
                                     {/* Center circle with total */}
-                                    <circle cx={centerX} cy={centerY} r="80" fill="#e0e0e0" stroke="#c0c0c0" strokeWidth="2" />
+                                    <circle cx={centerX} cy={centerY} r="80" fill="#f4f8fc" stroke="#c0c0c0" strokeWidth="2" />
                                     <text
                                         x={centerX}
                                         y={centerY - 10}
@@ -452,7 +452,7 @@ export default function InteractiveBudgetModal({
                         {/* Legend & Details */}
                         <div className="w-full lg:w-80 flex flex-col gap-4 overflow-y-auto pr-2 custom-scrollbar">
                             {/* Increment Selector */}
-                            <div className="p-4 rounded-xl bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff]">
+                            <div className="p-4 rounded-xl bg-surface aero-in">
                                 <h4 className="text-xs font-black uppercase text-gray-600 mb-3">Adjust Increment</h4>
                                 <div className="grid grid-cols-4 gap-2">
                                     {INCREMENT_OPTIONS.map((amount) => (
@@ -461,8 +461,8 @@ export default function InteractiveBudgetModal({
                                             onClick={() => setIncrementAmount(amount)}
                                             className={`px-3 py-2 rounded-lg text-xs font-black transition-all ${
                                                 incrementAmount === amount
-                                                    ? "bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] text-blue-600 scale-95"
-                                                    : "bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] text-gray-700 hover:text-gray-900"
+                                                    ? "bg-surface aero-in text-blue-600 scale-95"
+                                                    : "bg-surface aero-sm text-gray-700 hover:text-gray-900"
                                             }`}
                                         >
                                             {amount >= 1000 ? `$${amount / 1000}k` : `$${amount}`}
@@ -471,12 +471,12 @@ export default function InteractiveBudgetModal({
                                 </div>
                             </div>
 
-                            <div className="p-4 rounded-xl bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff]">
+                            <div className="p-4 rounded-xl bg-surface aero-in">
                                 <div className="flex items-center justify-between mb-3">
                                     <h4 className="text-xs font-black uppercase text-gray-600">Category Breakdown</h4>
                                     <button
                                         onClick={onAddCategory}
-                                        className="px-2 py-1 rounded-lg bg-[#e0e0e0] shadow-[2px_2px_4px_#bebebe,_-2px_-2px_4px_#ffffff] hover:shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] active:scale-95 transition-all text-xs font-black text-blue-600"
+                                        className="px-2 py-1 rounded-lg bg-surface aero-sm transition-all text-xs font-black text-blue-600"
                                     >
                                         + New
                                     </button>
@@ -551,7 +551,7 @@ export default function InteractiveBudgetModal({
                         <button
                             type="button"
                             onClick={onClose}
-                            className="flex-1 px-6 py-3 rounded-xl bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] hover:shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] active:scale-95 transition-all text-sm font-black text-gray-600"
+                            className="flex-1 px-6 py-3 rounded-xl bg-surface aero-sm transition-all text-sm font-black text-gray-600"
                         >
                             Cancel
                         </button>
@@ -559,7 +559,7 @@ export default function InteractiveBudgetModal({
                             type="button"
                             onClick={handleSaveAll}
                             disabled={!hasChanges || updateMutation.isPending}
-                            className="flex-1 px-6 py-3 rounded-xl bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] hover:shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] active:scale-95 transition-all text-sm font-black text-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="flex-1 px-6 py-3 rounded-xl bg-surface aero-sm transition-all text-sm font-black text-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {updateMutation.isPending ? "Saving..." : hasChanges ? "Save All Changes" : "No Changes"}
                         </button>

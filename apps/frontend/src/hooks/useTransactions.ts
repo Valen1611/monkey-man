@@ -23,6 +23,8 @@ export function useCreateTransaction() {
             queryClient.invalidateQueries({ queryKey: ['budgets'] });
             queryClient.invalidateQueries({ queryKey: ['monthlyExpenses'] });
             queryClient.invalidateQueries({ queryKey: ['budgetHistory'] });
+            queryClient.invalidateQueries({ queryKey: ['savings'] });
+            queryClient.invalidateQueries({ queryKey: ['monthlySummary'] });
         },
     });
 }
@@ -39,6 +41,8 @@ export function useUpdateTransaction() {
             queryClient.invalidateQueries({ queryKey: ['budgets'] });
             queryClient.invalidateQueries({ queryKey: ['monthlyExpenses'] });
             queryClient.invalidateQueries({ queryKey: ['budgetHistory'] });
+            queryClient.invalidateQueries({ queryKey: ['savings'] });
+            queryClient.invalidateQueries({ queryKey: ['monthlySummary'] });
         },
     });
 }
@@ -54,6 +58,8 @@ export function useDeleteTransaction() {
             queryClient.invalidateQueries({ queryKey: ['budgets'] });
             queryClient.invalidateQueries({ queryKey: ['monthlyExpenses'] });
             queryClient.invalidateQueries({ queryKey: ['budgetHistory'] });
+            queryClient.invalidateQueries({ queryKey: ['savings'] });
+            queryClient.invalidateQueries({ queryKey: ['monthlySummary'] });
         },
     });
 }

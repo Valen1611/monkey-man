@@ -5,6 +5,7 @@ import { moneyFormat } from "@/src/utils/utils";
 import { Transaction } from "@/src/services/transactionService";
 import { Category } from "@/src/hooks/useCategories";
 import { useDeleteTransaction } from "@/src/hooks/useTransactions";
+import { isDayOnly, parseDate } from "@/src/utils/dates";
 
 const CATEGORY_GROUP_ORDER = ['VARIABLE', 'FIXED', 'TRANSFER', 'SAVINGS', 'INCOME'];
 
@@ -72,6 +73,11 @@ function CategoryCombobox({ categories, groups, onSelect, disabled }: CategoryCo
     return () => document.removeEventListener("mousedown", handler);
   }, [isOpen]);
 
+  // Inside a scrolling list, bring the whole dropdown into view when it opens
+  useEffect(() => {
+    if (isOpen) dropdownRef.current?.scrollIntoView({ block: "nearest" });
+  }, [isOpen]);
+
   // Scroll highlighted item into view
   useEffect(() => {
     if (!highlighted || !dropdownRef.current) return;
@@ -118,10 +124,10 @@ function CategoryCombobox({ categories, groups, onSelect, disabled }: CategoryCo
     <div ref={containerRef} className="relative w-full">
       {/* Input */}
       <div
-        className={`flex items-center gap-2 w-full py-1.5 px-2.5 rounded-lg bg-[#e0e0e0] transition-all ${
+        className={`flex items-center gap-2 w-full py-1.5 px-2.5 rounded-lg bg-surface transition-all ${
           isOpen
-            ? "shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] ring-1 ring-amber-400/60"
-            : "shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff]"
+            ? "aero-in-sm ring-1 ring-amber-400/60"
+            : "aero-in-sm"
         }`}
       >
         <span className="text-gray-400 text-xs shrink-0">⚡</span>
@@ -168,7 +174,7 @@ function CategoryCombobox({ categories, groups, onSelect, disabled }: CategoryCo
       {isOpen && (
         <div
           ref={dropdownRef}
-          className="absolute z-50 left-0 right-0 mt-1.5 rounded-xl bg-[#e0e0e0] shadow-[6px_6px_14px_#bebebe,_-6px_-6px_14px_#ffffff] border border-gray-200/60 max-h-56 overflow-y-auto custom-scrollbar"
+          className="absolute z-50 left-0 right-0 mt-1.5 scroll-mb-24 aero-menu max-h-56 overflow-y-auto custom-scrollbar"
         >
           {filteredGroups.length === 0 ? (
             <div className="px-3 py-3 text-xs font-bold text-gray-400 text-center">
@@ -194,8 +200,8 @@ function CategoryCombobox({ categories, groups, onSelect, disabled }: CategoryCo
                     onMouseEnter={() => setHighlighted(c.id)}
                     className={`w-full text-left px-3 py-1.5 text-xs font-bold flex items-center gap-2 transition-all rounded-lg mx-auto ${
                       highlighted === c.id
-                        ? "bg-[#d8d8d8] shadow-[inset_1px_1px_3px_#bebebe]"
-                        : "hover:bg-[#e8e8e8]"
+                        ? "bg-surface-lo aero-in-sm"
+                        : "hover:bg-sky-100"
                     }`}
                   >
                     <span
@@ -214,6 +220,98 @@ function CategoryCombobox({ categories, groups, onSelect, disabled }: CategoryCo
   );
 }
 
+// ─── Small visual helpers ─────────────────────────────────────────────────────
+
+/** Hex color → same color with alpha (falls back to neutral gray). */
+function tint(color: string | undefined | null, alpha: number): string {
+  const hex = color && /^#([0-9a-f]{6})$/i.test(color) ? color : "#6b7280";
+  const a = Math.round(alpha * 255).toString(16).padStart(2, "0");
+  return `${hex}${a}`;
+}
+
+function TransferIcon() {
+  return (
+    <svg viewBox="0 0 20 20" className="w-[18px] h-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 7h11l-3-3" />
+      <path d="M16 13H5l3 3" />
+    </svg>
+  );
+}
+
+function IncomeIcon() {
+  return (
+    <svg viewBox="0 0 20 20" className="w-[18px] h-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14 6 6 14" />
+      <path d="M6 7.5V14h6.5" />
+    </svg>
+  );
+}
+
+function BoltIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" className={className} fill="currentColor" aria-hidden>
+      <path d="M9.2 1.2 3.4 9h4l-.9 5.8L12.6 7h-4l.6-5.8Z" />
+    </svg>
+  );
+}
+
+function PencilIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M11 2.5 13.5 5 6 12.5 3 13l.5-3L11 2.5Z" />
+    </svg>
+  );
+}
+
+function ArrowRight() {
+  return (
+    <svg viewBox="0 0 16 16" className="w-3 h-3 text-gray-400 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M3 8h10M9.5 4.5 13 8l-3.5 3.5" />
+    </svg>
+  );
+}
+
+function WalletTag({ wallet }: { wallet: { name: string; color: string } }) {
+  return (
+    <span className="inline-flex items-center gap-1 min-w-0 shrink">
+      <span
+        className="w-1.5 h-1.5 rounded-full shrink-0"
+        style={{ backgroundColor: wallet.color, boxShadow: `0 0 0 2px ${tint(wallet.color, 0.18)}` }}
+      />
+      <span className="truncate font-semibold text-gray-600">{wallet.name}</span>
+    </span>
+  );
+}
+
+// ─── Type icons (Microsoft Fluent Emoji 3D, MIT — see /public/icons/txn/LICENSE) ──
+// If a file is ever missing, the SVG fallback shows instead.
+
+type TxKind = "transfer" | "savings" | "income" | "expense" | "uncategorized";
+
+const TX_ICON_FILE: Record<TxKind, string> = {
+  transfer: "/icons/txn/transfer.png", // Fluent "Left-right arrow"
+  savings: "/icons/txn/savings.png", // Fluent "Bank"
+  income: "/icons/txn/income.png", // Fluent "Money bag"
+  expense: "/icons/txn/expense.png", // Fluent "Money with wings"
+  uncategorized: "/icons/txn/uncategorized.png", // Fluent "Red question mark"
+};
+
+function TxKindIcon({ kind, fallback }: { kind: TxKind; fallback: React.ReactNode }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <>{fallback}</>;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- tiny static PNGs, no optimization needed
+    <img
+      src={TX_ICON_FILE[kind]}
+      alt=""
+      width={28}
+      height={28}
+      className="w-7 h-7 object-contain drop-shadow-[0_1px_1px_rgba(0,0,0,0.15)]"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 // ─── TransactionCard ──────────────────────────────────────────────────────────
 
 export default function TransactionCard({
@@ -229,21 +327,26 @@ export default function TransactionCard({
   const deleteMutation = useDeleteTransaction();
 
   const group = transaction.category?.group;
-  const isExpense = group === "FIXED" || group === "VARIABLE" || group === "SAVINGS" || (!transaction.category && !transaction.toWalletId);
-  const isIncome = group === "INCOME";
   const isTransfer = group === "TRANSFER" || Boolean(transaction.toWalletId);
+  // An uncategorized transaction keeps the direction it had
+  const isIncome = group === "INCOME" || (!transaction.category && Boolean(transaction.creditsWallet));
+  const isSavings = group === "SAVINGS";
+  const isExpense =
+    !isTransfer &&
+    !isIncome &&
+    (group === "FIXED" || group === "VARIABLE" || isSavings || !transaction.category);
   const isUncategorized = !transaction.categoryId || !transaction.category;
 
   const dateStr = useMemo(() => {
     if (!transaction.date) return "";
-    const d = new Date(transaction.date);
+    const d = parseDate(transaction.date);
     if (isNaN(d.getTime())) return transaction.date;
-    return d.toLocaleDateString([], {
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    const dayOnly = isDayOnly(transaction.date);
+    const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+    const now = new Date();
+    if (d.toDateString() === now.toDateString()) return dayOnly ? "Today" : `Today ${time}`;
+    const day = d.toLocaleDateString([], { month: "short", day: "numeric" });
+    return dayOnly ? day : `${day} ${time}`;
   }, [transaction.date]);
 
   const groups = useMemo(() => {
@@ -263,132 +366,193 @@ export default function TransactionCard({
     }
   };
 
-  const shadowClass =
-    variant === "inset"
-      ? "shadow-[inset_4px_4px_8px_#bebebe,_inset_-4px_-4px_8px_#ffffff]"
-      : "shadow-[5px_5px_10px_#bebebe,_-5px_-5px_10px_#ffffff]";
+  const title = transaction.description || transaction.category?.name || (isTransfer ? "Transfer" : "Transaction");
+
+  // Avatar: transfer / income get an icon; everything else the category initial
+  const accent = isTransfer
+    ? isSavings
+      ? "#0d9488"
+      : "#2563eb"
+    : isIncome
+      ? "#059669"
+      : isUncategorized
+        ? "#d97706"
+        : transaction.category?.color || "#6b7280";
+
+  const kind: TxKind = isTransfer
+    ? isSavings
+      ? "savings"
+      : "transfer"
+    : isSavings
+      ? "savings"
+      : isIncome
+        ? "income"
+        : isUncategorized
+          ? "uncategorized"
+          : "expense";
+
+  const fallbackGlyph = isTransfer ? (
+    <TransferIcon />
+  ) : isIncome ? (
+    <IncomeIcon />
+  ) : isUncategorized ? (
+    <span className="text-sm font-bold">?</span>
+  ) : (
+    <span className="text-sm font-bold uppercase">{transaction.category?.name.slice(0, 1)}</span>
+  );
+
+  // Savings is its own flow (not spending): teal, and signed from the wallet's point of view —
+  // a deposit leaves the wallet (−), a withdrawal comes back (+).
+  const isSavingsFlow = isSavings && !transaction.toWalletId;
+  const isSavingsWithdrawal = isSavingsFlow && transaction.amount < 0;
+  const amountClass = isSavings
+    ? "text-teal-700"
+    : isTransfer
+      ? "text-slate-700"
+      : isIncome
+        ? "text-emerald-600"
+        : isExpense
+          ? "text-rose-600"
+          : "text-gray-700";
+  const sign = isSavingsFlow
+    ? isSavingsWithdrawal
+      ? "+"
+      : "−"
+    : isTransfer
+      ? ""
+      : isIncome
+        ? "+"
+        : isExpense
+          ? "−"
+          : "";
+  const savingsTarget = transaction.savingsAccount ?? { name: "Unassigned savings", color: "#94a3b8" };
+
+  const shadowClass = variant === "inset" ? "aero-in" : "aero";
+  const hasActions = Boolean(onEdit || onDelete);
 
   return (
     <div
-      className={`p-4 rounded-2xl bg-[#e0e0e0] ${shadowClass} transition-all group flex flex-col gap-2.5 ${
-        isUncategorized ? "border border-amber-400/50" : ""
-      } ${className}`}
+      className={`relative p-3 pl-3.5 rounded-2xl bg-surface ${shadowClass} transition-shadow group flex flex-col gap-2.5 ${className}`}
     >
-      <div className="flex justify-between items-start gap-3">
-        {/* Left side: Description & Date */}
-        <div className="flex-1 min-w-0">
-          <div
-            className="font-bold text-gray-800 text-sm truncate"
-            title={transaction.description || transaction.category?.name || "Transaction"}
-          >
-            {transaction.description || transaction.category?.name || "Transaction"}
-          </div>
-          <div className="text-xs text-gray-500 font-semibold mt-0.5">{dateStr}</div>
-        </div>
+      {/* Pending accent bar */}
+      {isUncategorized && (
+        <span className="absolute left-0 top-3 bottom-3 w-[3px] rounded-full bg-amber-400" aria-hidden />
+      )}
 
-        {/* Right side: Amount & Action buttons */}
-        <div className="flex flex-col items-end shrink-0">
-          <div
-            className={`font-black text-sm ${
-              isExpense ? "text-red-500" : isIncome ? "text-green-500" : "text-gray-700"
+      <div className="flex items-center gap-3">
+        {/* Avatar */}
+        <div
+          className="relative w-10 h-10 rounded-xl shrink-0 flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]"
+          style={{ backgroundColor: tint(accent, 0.14), color: accent }}
+        >
+          <TxKindIcon key={kind} kind={kind} fallback={fallbackGlyph} />
+          {/* Origin marker: auto-ingested vs manual */}
+          <span
+            title={transaction.isAutomatic ? "Automatically ingested from email/sync" : "Manually entered"}
+            className={`absolute -bottom-1 -right-1 w-[18px] h-[18px] rounded-full bg-surface aero-sm flex items-center justify-center ${
+              transaction.isAutomatic ? "text-indigo-500" : "text-gray-400"
             }`}
           >
-            {isExpense ? "-" : isIncome ? "+" : ""}{moneyFormat(transaction.amount)}
+            {transaction.isAutomatic ? <BoltIcon className="w-2.5 h-2.5" /> : <PencilIcon className="w-2.5 h-2.5" />}
+          </span>
+        </div>
+
+        <div className="flex-1 min-w-0">
+          {/* Line 1: title + amount */}
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="font-semibold text-[13.5px] text-gray-800 truncate" title={title}>
+              {title}
+            </span>
+            <span className={`font-bold text-[13.5px] tabular-nums shrink-0 ${amountClass}`}>
+              {sign}
+              {moneyFormat(Math.abs(transaction.amount))}
+            </span>
           </div>
 
-          {(onEdit || onDelete || (!onDelete && onEdit !== undefined)) && (
-            <div className="flex items-center gap-1.5 mt-1 opacity-0 group-hover:opacity-100 transition-opacity">
-              {onEdit && (
-                <button
-                  onClick={() => onEdit(transaction)}
-                  className="px-2 py-0.5 text-[10px] text-blue-600 font-bold rounded-full bg-[#e0e0e0] shadow-[2px_2px_4px_#bebebe,_-2px_-2px_4px_#ffffff] hover:shadow-[inset_1px_1px_2px_#bebebe,_inset_-1px_-1px_2px_#ffffff] active:scale-95 transition-all"
-                >
-                  Edit
-                </button>
+          {/* Line 2: context (wallet flow / category) + date or actions */}
+          <div className="flex items-center justify-between gap-2 mt-1 text-[11.5px]">
+            <div className="flex items-center gap-1.5 min-w-0 text-gray-500">
+              {isSavingsFlow ? (
+                // wallet → savings account (or back)
+                isSavingsWithdrawal ? (
+                  <>
+                    <WalletTag wallet={savingsTarget} />
+                    <ArrowRight />
+                    {transaction.wallet && <WalletTag wallet={transaction.wallet} />}
+                  </>
+                ) : (
+                  <>
+                    {transaction.wallet && <WalletTag wallet={transaction.wallet} />}
+                    <ArrowRight />
+                    <WalletTag wallet={savingsTarget} />
+                  </>
+                )
+              ) : isTransfer ? (
+                <>
+                  {transaction.wallet && <WalletTag wallet={transaction.wallet} />}
+                  {transaction.toWallet && (
+                    <>
+                      <ArrowRight />
+                      <WalletTag wallet={transaction.toWallet} />
+                    </>
+                  )}
+                </>
+              ) : (
+                <>
+                  {transaction.category ? (
+                    <span className="font-semibold truncate" style={{ color: transaction.category.color }}>
+                      {transaction.category.name}
+                    </span>
+                  ) : (
+                    <span className="font-semibold text-amber-600 shrink-0">Needs category</span>
+                  )}
+                  {transaction.wallet && (
+                    <>
+                      <span className="text-gray-300">·</span>
+                      <WalletTag wallet={transaction.wallet} />
+                    </>
+                  )}
+                </>
               )}
-              <button
-                onClick={handleDelete}
-                disabled={deleteMutation.isPending}
-                className="px-2 py-0.5 text-[10px] text-red-500 font-bold rounded-full bg-[#e0e0e0] shadow-[2px_2px_4px_#bebebe,_-2px_-2px_4px_#ffffff] hover:shadow-[inset_1px_1px_2px_#bebebe,_inset_-1px_-1px_2px_#ffffff] active:scale-95 transition-all disabled:opacity-50"
-              >
-                {deleteMutation.isPending ? "..." : "Delete"}
-              </button>
             </div>
-          )}
-        </div>
-      </div>
 
-      {/* Badges Row */}
-      <div className="flex gap-2 items-center flex-wrap pt-0.5">
-        {/* Origin Badge */}
-        <div
-          className={`px-2.5 py-1 text-[11px] font-black rounded-lg flex items-center gap-1.5 cursor-default transition-all ${
-            transaction.isAutomatic
-              ? "bg-indigo-500/15 text-indigo-700 border border-indigo-500/30 shadow-[inset_1px_1px_2px_rgba(99,102,241,0.2)]"
-              : "bg-gray-500/15 text-gray-700 border border-gray-400/30 shadow-[inset_1px_1px_2px_rgba(0,0,0,0.1)]"
-          }`}
-          title={transaction.isAutomatic ? "Automatically ingested from email/sync" : "Manually entered"}
-        >
-          {transaction.isAutomatic ? (
-            <>
-              <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse" />
-              <span>⚡ Auto</span>
-            </>
-          ) : (
-            <>
-              <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
-              <span>✍️ Manual</span>
-            </>
-          )}
-        </div>
-
-        {/* Source Wallet Badge */}
-        {transaction.wallet && (
-          <div className="px-2.5 py-0.5 text-[11px] font-bold rounded-md bg-[#e0e0e0] shadow-[2px_2px_4px_#bebebe,_-2px_-2px_4px_#ffffff] transition-shadow duration-300 hover:shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] cursor-default">
-            <span
-              className="uppercase tracking-wider"
-              style={{ color: transaction.wallet.color }}
-            >
-              {transaction.wallet.name}
-            </span>
-          </div>
-        )}
-
-        {/* Transfer Destination Wallet Badge */}
-        {isTransfer && transaction.toWallet && (
-          <>
-            <span className="text-gray-400 text-xs">➡️</span>
-            <div className="px-2.5 py-0.5 text-[11px] font-bold rounded-md bg-[#e0e0e0] shadow-[2px_2px_4px_#bebebe,_-2px_-2px_4px_#ffffff] transition-shadow duration-300 hover:shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] cursor-default">
-              <span
-                className="uppercase tracking-wider"
-                style={{ color: transaction.toWallet.color }}
+            {/* Right: date + origin; swaps for actions on hover */}
+            <div className="relative shrink-0 flex items-center">
+              <div
+                className={`text-gray-400 tabular-nums whitespace-nowrap transition-opacity ${
+                  hasActions ? "group-hover:opacity-0" : ""
+                }`}
               >
-                {transaction.toWallet.name}
-              </span>
+                {dateStr}
+              </div>
+
+              {hasActions && (
+                <div className="absolute right-0 flex items-center gap-1.5 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-opacity">
+                  {onEdit && (
+                    <button
+                      onClick={() => onEdit(transaction)}
+                      className="px-2 py-0.5 text-[10.5px] text-blue-600 font-semibold rounded-full bg-surface aero-sm transition-all"
+                    >
+                      Edit
+                    </button>
+                  )}
+                  <button
+                    onClick={handleDelete}
+                    disabled={deleteMutation.isPending}
+                    className="px-2 py-0.5 text-[10.5px] text-rose-600 font-semibold rounded-full bg-surface aero-sm transition-all disabled:opacity-50"
+                  >
+                    {deleteMutation.isPending ? "…" : "Delete"}
+                  </button>
+                </div>
+              )}
             </div>
-          </>
-        )}
-
-        {/* Category Badge if Categorized */}
-        {!isTransfer && transaction.category && (
-          <div className="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-[#e0e0e0] shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] cursor-default">
-            <span style={{ color: transaction.category.color }}>
-              {transaction.category.name}
-            </span>
           </div>
-        )}
-
-        {/* Uncategorized Warning Indicator if no dropdown */}
-        {isUncategorized && !onAssignCategory && (
-          <div className="px-2.5 py-0.5 text-[10px] font-black rounded-md bg-amber-500/20 text-amber-700 border border-amber-500/30">
-            Pending Category
-          </div>
-        )}
+        </div>
       </div>
 
       {/* Search+Dropdown Combobox when Uncategorized */}
       {isUncategorized && onAssignCategory && categories && categories.length > 0 && (
-        <div className="mt-1 pt-2 border-t border-gray-300/60">
+        <div className="pl-[52px]">
           <CategoryCombobox
             categories={categories}
             groups={groups}

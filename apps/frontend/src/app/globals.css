@@ -1,43 +1,326 @@
 @import "tailwindcss";
 
+/* ─── Design tokens ────────────────────────────────────────────────────────── */
 :root {
-  /* --background: #e0e0e0; */
-  --foreground: #171717;
+  --foreground: #1b2430;
+  --pane: #f4f8fc; /* opaque equivalent of a window's content area (charts, menus) */
+
+  --edge: rgba(16, 38, 66, 0.55);
+  --edge-soft: rgba(40, 70, 105, 0.3);
+  --btn-edge: #8a97a6;
+  --hot-edge: #3c8fc4;
+  --glow: rgba(92, 196, 255, 0.75);
 }
 
 @theme inline {
-  /* --color-background: var(--background); 
-  --color-foreground: var(--foreground);  */
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Material comes from the aero-* utilities; bg-surface alone paints nothing */
+  --color-surface: transparent;
+  --color-surface-hi: rgba(255, 255, 255, 0.7);
+  --color-surface-lo: #dcebfa;
+  --color-pane: var(--pane);
+  --font-sans: "Segoe UI", var(--font-open-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-michroma), "Segoe UI", sans-serif;
+  /* Tight, machined corners instead of soft pillows */
+  --radius-lg: 4px;
+  --radius-xl: 5px;
+  --radius-2xl: 7px;
+  --radius-3xl: 9px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    /* --background: #0a0a0a; */
-    --foreground: #ededed;
-  }
+html {
+  background: #0a3d78;
 }
 
 body {
-  /* background: var(--background); */
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 1;
+  -webkit-font-smoothing: antialiased;
 }
 
-.custom-scrollbar::-webkit-scrollbar {
-  width: 8px;
+/* Michroma only ships weight 400 — never let the browser fake-bold it. */
+.font-display {
+  font-weight: 400 !important;
+  font-synthesis: none;
+  letter-spacing: 0.02em;
 }
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: #e0e0e0;
-  border-radius: 10px;
-  box-shadow: inset 2px 2px 5px #bebebe, inset -2px -2px 5px #ffffff;
+
+/* ─── Backdrop: deep blue glow with drifting light ribbons ─────────────────── */
+.wallpaper {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 55% at 50% 42%, rgba(130, 220, 255, 0.75), transparent 70%),
+    radial-gradient(45% 60% at 8% 100%, rgba(60, 200, 160, 0.5), transparent 70%),
+    radial-gradient(50% 60% at 100% 0%, rgba(90, 120, 240, 0.5), transparent 70%),
+    linear-gradient(180deg, #0a3268 0%, #1b74b8 48%, #0b4585 100%);
 }
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #d1d1d1;
-  border-radius: 10px;
-  box-shadow: 2px 2px 5px #bebebe, -2px -2px 5px #ffffff;
+.wallpaper svg {
+  position: absolute;
+  left: -15%;
+  width: 130%;
+  height: 100%;
+  animation: ribbon 26s ease-in-out infinite alternate;
 }
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #c1c1c1;
+.wallpaper svg + svg {
+  animation-duration: 38s;
+  animation-direction: alternate-reverse;
+}
+@keyframes ribbon {
+  from { transform: translate3d(-4%, 2%, 0); }
+  to { transform: translate3d(4%, -3%, 0); }
+}
+
+/* Text that sits directly on the backdrop */
+@utility on-glass {
+  color: #fff !important;
+  text-shadow: 0 1px 2px rgba(0, 20, 50, 0.85), 0 0 10px rgba(0, 30, 70, 0.55);
+}
+
+/* ─── Aero surfaces ────────────────────────────────────────────────────────
+   Windows   aero-xl, aero-lg      frosted glass frame around a near-white pane
+   Tiles     aero, aero-sm         raised tile; a glossy push button on <button>/<a>/<select>
+   Wells     aero-in, -in-sm, -in-lg  sunken field/track; a selected button on <button>/<a>
+   Menus     aero-menu             opaque popup (no blur, safe over anything)
+   Buttons   aero-primary, aero-danger                                         */
+@utility aero-xl {
+  border: 7px solid rgba(205, 232, 255, 0.3);
+  border-radius: 9px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(238, 245, 252, 0.93)) padding-box;
+  backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    inset 0 0 0 1px rgba(30, 70, 115, 0.45),
+    0 8px 26px rgba(0, 18, 48, 0.5);
+  position: relative;
+  /* specular streak across the top of the frame */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+    background: linear-gradient(115deg, rgba(255, 255, 255, 0.65), transparent 22%, transparent 60%, rgba(255, 255, 255, 0.4) 78%, transparent 92%) top / 100% 7px no-repeat;
+  }
+}
+@utility aero-lg {
+  border: 5px solid rgba(205, 232, 255, 0.3);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(236, 244, 252, 0.93)) padding-box;
+  backdrop-filter: blur(12px) saturate(1.4);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    inset 0 0 0 1px rgba(30, 70, 115, 0.4),
+    0 5px 16px rgba(0, 18, 48, 0.42);
+}
+@utility aero-menu {
+  background: #f7fafd;
+  border: 1px solid #8ba0b8;
+  border-radius: 4px;
+  box-shadow: 3px 4px 10px rgba(0, 20, 50, 0.35);
+}
+
+@utility aero {
+  background-image: linear-gradient(180deg, #ffffff 0%, #f6fafe 49%, #e9f2fb 50%, #f1f7fd 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.9),
+    0 0 0 1px #b9cbde,
+    0 1px 3px rgba(20, 50, 90, 0.2);
+  @apply push-button;
+}
+@utility aero-sm {
+  background-image: linear-gradient(180deg, #ffffff 0%, #f4f8fc 49%, #e6eff8 50%, #eff5fb 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.9),
+    0 0 0 1px #bccbdb;
+  @apply push-button;
+}
+@utility push-button {
+  &:is(button, a, select):not(.aero-tile, [style*="background"]) {
+    background-image: linear-gradient(180deg, #f7f8f9 0%, #ececee 49%, #dcdee1 50%, #d2d6da 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.85),
+      0 0 0 1px var(--btn-edge);
+    &:hover:not(:disabled) {
+      background-image: linear-gradient(180deg, #eaf6fd 0%, #d9f0fc 49%, #bee6fd 50%, #a7d9f5 100%);
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.8),
+        0 0 0 1px var(--hot-edge),
+        0 0 8px var(--glow);
+    }
+    &:active:not(:disabled) {
+      background-image: linear-gradient(180deg, #d4ebf8 0%, #bfe1f3 49%, #98d1ef 50%, #76bde2 100%);
+      box-shadow: inset 0 1px 4px rgba(15, 55, 90, 0.55), 0 0 0 1px #2c628b;
+    }
+  }
+  &:is(button, a)[style*="background"] {
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.12) 49%, transparent 50%, rgba(255, 255, 255, 0.25));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 0 0 1px var(--btn-edge);
+  }
+  /* Tiles that are clickable as a whole: list-selection highlight */
+  &:is(.group, .group-item, .aero-tile):hover {
+    background-image: linear-gradient(180deg, #f5fbff 0%, #e6f4ff 49%, #d6ecfd 50%, #dff0fe 100%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 0 0 1px #8fc4ea;
+  }
+}
+
+@utility aero-in-sm {
+  background-image: linear-gradient(rgba(228, 236, 245, 0.85), rgba(228, 236, 245, 0.85));
+  box-shadow: inset 0 1px 3px rgba(20, 45, 80, 0.35), inset 0 0 0 1px #a9bacd, 0 1px 0 rgba(255, 255, 255, 0.85);
+  @apply pressed;
+}
+@utility aero-in {
+  background-image: linear-gradient(rgba(230, 238, 246, 0.85), rgba(230, 238, 246, 0.85));
+  box-shadow: inset 0 2px 4px rgba(20, 45, 80, 0.22), inset 0 0 0 1px #afc0d2, 0 1px 0 rgba(255, 255, 255, 0.85);
+  @apply pressed;
+}
+@utility aero-in-lg {
+  background-image: linear-gradient(rgba(230, 238, 246, 0.85), rgba(230, 238, 246, 0.85));
+  box-shadow: inset 0 2px 5px rgba(20, 45, 80, 0.28), inset 0 0 0 1px #a9bacd, 0 1px 0 rgba(255, 255, 255, 0.85);
+  @apply pressed;
+}
+@utility pressed {
+  &:is(button, a) {
+    background-image: linear-gradient(180deg, #d9effb 0%, #c5e5f7 49%, #a3d6f2 50%, #bfe6fb 100%);
+    box-shadow: inset 0 1px 3px rgba(15, 60, 100, 0.45), 0 0 0 1px #3c7fb1;
+  }
+  &:is(input, select, textarea) {
+    background-image: linear-gradient(#fff, #fff);
+    &:focus {
+      box-shadow: inset 0 1px 2px rgba(20, 45, 80, 0.2), inset 0 0 0 1px #3c9ad8, 0 0 7px var(--glow);
+    }
+  }
+}
+
+@utility aero-primary {
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 30, 70, 0.6);
+  background-color: #1a6fc0;
+  background-image: linear-gradient(180deg, #6db5f0 0%, #3a8ddb 49%, #1a6fc0 50%, #2f8fe0 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 0 0 1px #0d4a86;
+  &:hover:not(:disabled) {
+    filter: brightness(1.1);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), 0 0 0 1px #0d4a86, 0 0 10px var(--glow);
+  }
+  &:active:not(:disabled) { filter: brightness(0.92); }
+}
+@utility aero-danger {
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(70, 0, 0, 0.6);
+  background-color: #c0281a;
+  background-image: linear-gradient(180deg, #ef9a8c 0%, #d9543f 49%, #bd2a15 50%, #e0533a 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 0 0 1px #7a1206;
+  &:hover:not(:disabled) {
+    filter: brightness(1.1);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), 0 0 0 1px #7a1206, 0 0 10px rgba(255, 130, 100, 0.8);
+  }
+  &:active:not(:disabled) { filter: brightness(0.92); }
+}
+
+/* Window close button */
+@utility aero-close {
+  flex-shrink: 0;
+  align-self: flex-start;
+  width: 44px;
+  height: 20px;
+  border-radius: 0 0 5px 5px;
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 700;
+  @apply aero-danger;
+}
+
+/* Glossy fill for progress bars; keeps the element's own color */
+@utility aero-fill {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.28) 48%, rgba(0, 0, 0, 0.07) 50%, rgba(255, 255, 255, 0.28) 100%);
+  border-radius: 2px;
+}
+
+/* ─── Header bar: dark glass with lit buttons ──────────────────────────────── */
+@utility aero-bar {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.13) 46%, rgba(0, 10, 30, 0.12) 47%, rgba(120, 200, 255, 0.14) 100%),
+    rgba(12, 42, 82, 0.66);
+  backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -1px 0 rgba(160, 220, 255, 0.35), 0 1px 0 #041a38, 0 4px 16px rgba(0, 15, 45, 0.5);
+}
+@utility bar-button {
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 15, 45, 0.9);
+  border-radius: 4px;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.08) 49%, rgba(255, 255, 255, 0.02) 50%, rgba(255, 255, 255, 0.12));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28), 0 0 0 1px rgba(0, 15, 40, 0.5);
+  &:hover {
+    background-image: radial-gradient(90% 90% at 50% 100%, rgba(120, 220, 255, 0.85), transparent 75%), linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.12));
+  }
+  &[data-on="true"] {
+    background-image: radial-gradient(90% 100% at 50% 100%, rgba(140, 228, 255, 0.95), rgba(60, 150, 220, 0.25) 80%), linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.15));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65), 0 0 0 1px rgba(0, 15, 40, 0.6), 0 0 10px var(--glow);
+  }
+}
+@utility bar-well {
+  color: #fff;
+  background: rgba(0, 14, 40, 0.5);
+  border-radius: 4px;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+@utility orb {
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 100%, #9be8ff 0%, #2e93d6 38%, #0c437f 75%, #062550 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), inset 0 -4px 10px rgba(130, 230, 255, 0.55), 0 0 0 2px rgba(4, 26, 56, 0.8), 0 0 14px rgba(110, 210, 255, 0.55);
+  transition: box-shadow 0.25s;
+  &:hover, &:focus-visible {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7), inset 0 -4px 14px rgba(170, 240, 255, 0.9), 0 0 0 2px rgba(4, 26, 56, 0.8), 0 0 28px 5px rgba(130, 225, 255, 0.95);
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 3px 9% 52%;
+    border-radius: 50% 50% 45% 45% / 85% 85% 25% 25%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.04));
+    pointer-events: none;
+  }
+}
+
+/* Mirror-floor reflection (ignored where unsupported) */
+@utility reflect {
+  -webkit-box-reflect: below 2px linear-gradient(transparent 88%, rgba(0, 0, 0, 0.32));
+}
+
+/* Fade the bottom edge of scroll areas so content dissolves instead of clipping */
+@utility fade-bottom {
+  mask: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+}
+
+:is(button, a, [tabindex]):focus-visible {
+  outline: 2px solid #35a8f0;
+  outline-offset: 2px;
+}
+
+/* ─── Scrollbars ───────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 14px; height: 14px; }
+::-webkit-scrollbar-track { background: #e6ebf1; box-shadow: inset 1px 0 0 #cfd8e2; }
+::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  border: 1px solid #8d9bab;
+  background: linear-gradient(90deg, #f6f7f8 0%, #e6e8ea 48%, #d1d5d9 50%, #c5cad0 100%);
+}
+::-webkit-scrollbar-thumb:hover {
+  border-color: #3c8fc4;
+  background: linear-gradient(90deg, #e6f5fd 0%, #cdebfb 48%, #a9dbf6 50%, #9bd0ee 100%);
+}
+.custom-scrollbar::-webkit-scrollbar { width: 11px; }
+
+/* Plain surfaces for people (or machines) that need them */
+@media (prefers-reduced-motion: reduce) {
+  .wallpaper svg { animation: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .wallpaper svg { display: none; }
+  .aero-xl, .aero-lg, .aero-bar { backdrop-filter: none; }
 }

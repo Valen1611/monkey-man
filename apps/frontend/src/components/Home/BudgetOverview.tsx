@@ -5,6 +5,7 @@ import { useBudgets } from "@/src/hooks/useBudgets";
 import { useMonthlySummary } from "@/src/hooks/useMonthlySummary";
 import { moneyFormat } from "@/src/utils/utils";
 import Link from "next/link";
+import { localMonth } from "@/src/utils/dates";
 
 interface GroupConfig {
   key: string;
@@ -19,7 +20,7 @@ const EXPENSE_GROUPS: GroupConfig[] = [
 ];
 
 export default function BudgetOverview() {
-  const currentMonthStr = new Date().toISOString().slice(0, 7);
+  const currentMonthStr = localMonth();
   const { data: budgets = [], isLoading: budgetsLoading } = useBudgets(currentMonthStr);
   const { data: summary, isLoading: summaryLoading } = useMonthlySummary(currentMonthStr);
   const [selectedGroup, setSelectedGroup] = useState<string>("ALL");
@@ -31,22 +32,24 @@ export default function BudgetOverview() {
     : EXPENSE_GROUPS.filter((g) => g.key === selectedGroup);
 
   // Format month for display
-  const monthDate = new Date(currentMonthStr + "-01");
+  // Local date (a bare "YYYY-MM-01" string parses as UTC and can land on the previous month)
+  const [yearNum, monthNum] = currentMonthStr.split("-").map(Number);
+  const monthDate = new Date(yearNum, monthNum - 1, 1);
   const monthName = monthDate.toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
   return (
-    <div className="w-full p-6 lg:p-8 rounded-[24px] bg-[#e0e0e0] shadow-[10px_10px_20px_#bebebe,_-10px_-10px_20px_#ffffff] flex flex-col gap-6">
+    <div className="w-full p-6 lg:p-8 rounded-2xl bg-surface aero-xl flex flex-col gap-6">
       {/* Header */}
       <div className="flex flex-wrap justify-between items-center gap-4">
         <div className="flex items-center gap-3">
-          <h3 className="text-2xl font-black text-gray-800 tracking-tight">Monthly Overview</h3>
-          <span className="text-xs font-bold px-3 py-1 rounded-xl bg-[#e0e0e0] shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] text-gray-600">
+          <h3 className="font-display text-xl text-gray-800">Monthly Overview</h3>
+          <span className="text-xs font-bold px-3 py-1 rounded-xl bg-surface aero-in-sm text-gray-600">
             {monthName}
           </span>
         </div>
         <Link
           href="/budget"
-          className="text-xs font-extrabold text-blue-600 px-4 py-2 rounded-xl bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] hover:shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] active:scale-95 transition-all"
+          className="text-xs font-bold text-blue-600 px-4 py-2 rounded-xl bg-surface aero-sm transition-all"
         >
           Manage Limits →
         </Link>
@@ -57,42 +60,68 @@ export default function BudgetOverview() {
       ) : (
         <>
           {/* Cash Flow Summary Card */}
-          <div className="p-6 rounded-2xl bg-[#e0e0e0] shadow-[inset_4px_4px_8px_#c2c2c2,_inset_-4px_-4px_8px_#ffffff]">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-5">
+          <div className="p-6 rounded-2xl bg-surface aero-in">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 mb-5">
               {/* Income */}
               <div className="flex flex-col gap-1">
                 <span className="text-xs font-black tracking-wider uppercase text-gray-500">Income</span>
-                <span className="text-2xl font-black text-green-600">{moneyFormat(summary?.income || 0)}</span>
+                <span className="font-display text-2xl text-emerald-600">{moneyFormat(summary?.income || 0)}</span>
               </div>
 
               {/* Spent */}
               <div className="flex flex-col gap-1">
                 <span className="text-xs font-black tracking-wider uppercase text-gray-500">Spent</span>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-black text-red-600">{moneyFormat(summary?.expenses.total || 0)}</span>
+                  <span className="font-display text-2xl text-rose-600">{moneyFormat(summary?.expenses.total || 0)}</span>
                   <span className="text-sm font-bold text-gray-500">({summary?.spentPercentage || 0}%)</span>
                 </div>
               </div>
 
+              {/* Saved — moved to savings, not spending */}
+              <Link href="/savings" className="flex flex-col gap-1 group">
+                <span className="text-xs font-black tracking-wider uppercase text-gray-500 group-hover:text-teal-700 transition-colors">Saved →</span>
+                <span className="font-display text-2xl text-teal-700">{moneyFormat(summary?.saved || 0)}</span>
+              </Link>
+
               {/* Remaining */}
               <div className="flex flex-col gap-1">
                 <span className="text-xs font-black tracking-wider uppercase text-gray-500">Remaining</span>
-                <span className={`text-2xl font-black ${(summary?.remaining || 0) >= 0 ? "text-green-600" : "text-red-600"}`}>
+                <span className={`font-display text-2xl ${(summary?.remaining || 0) >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
                   {moneyFormat(summary?.remaining || 0)}
                 </span>
               </div>
             </div>
 
-            {/* Overall Progress Bar */}
-            <div className="h-4 w-full bg-[#d2d2d2] rounded-full overflow-hidden shadow-[inset_1px_1px_3px_#bebebe,_inset_-1px_-1px_3px_#ffffff] relative">
-              <div
-                className="h-full transition-all duration-500 rounded-full"
-                style={{
-                  width: `${Math.min(summary?.spentPercentage || 0, 100)}%`,
-                  backgroundColor: (summary?.spentPercentage || 0) > 100 ? "#ef4444" : "#3b82f6",
-                }}
-              />
-            </div>
+            {/* Where income went: spent + saved, as shares of income */}
+            {(() => {
+              const income = summary?.income || 0;
+              const spent = summary?.expenses.total || 0;
+              const saved = Math.max(summary?.saved || 0, 0);
+              const spentPct = income > 0 ? Math.min((spent / income) * 100, 100) : spent > 0 ? 100 : 0;
+              const savedPct = income > 0 ? Math.min((saved / income) * 100, 100 - spentPct) : 0;
+              return (
+                <div className="flex flex-col gap-2">
+                  <div className="h-4 w-full rounded-full aero-in-sm p-[3px] flex gap-[2px]">
+                    {spentPct > 0 && (
+                      <div
+                        className="h-full transition-all duration-500 rounded-full aero-fill"
+                        style={{ width: `${spentPct}%`, backgroundColor: spent > income && income > 0 ? "#dc2626" : "#3b82f6" }}
+                      />
+                    )}
+                    {savedPct > 0 && <div className="h-full transition-all duration-500 rounded-full bg-teal-600 aero-fill" style={{ width: `${savedPct}%` }} />}
+                  </div>
+                  <div className="flex gap-4 text-[11px] font-semibold text-gray-500">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-[2px] bg-blue-500" /> Spent
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-[2px] bg-teal-600" /> Saved
+                    </span>
+                    <span className="ml-auto">of income</span>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Filter Tabs */}
@@ -101,8 +130,8 @@ export default function BudgetOverview() {
               onClick={() => setSelectedGroup("ALL")}
               className={`px-4 py-2 text-xs font-extrabold rounded-xl transition-all ${
                 selectedGroup === "ALL"
-                  ? "bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] text-blue-600"
-                  : "bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] text-gray-600 hover:text-gray-800"
+                  ? "bg-surface aero-in text-blue-600"
+                  : "bg-surface aero-sm text-gray-600 hover:text-gray-800"
               }`}
             >
               All Budgets
@@ -117,8 +146,8 @@ export default function BudgetOverview() {
                   onClick={() => setSelectedGroup(group.key)}
                   className={`px-4 py-2 text-xs font-extrabold rounded-xl flex items-center gap-2 transition-all ${
                     selectedGroup === group.key
-                      ? "bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] text-blue-600"
-                      : "bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] text-gray-600 hover:text-gray-800"
+                      ? "bg-surface aero-in text-blue-600"
+                      : "bg-surface aero-sm text-gray-600 hover:text-gray-800"
                   }`}
                 >
                   <span>{group.emoji} {group.label}</span>
@@ -150,7 +179,7 @@ export default function BudgetOverview() {
               return (
                 <div
                   key={group.key}
-                  className="p-5 lg:p-6 rounded-2xl bg-[#e0e0e0] shadow-[inset_4px_4px_8px_#c2c2c2,_inset_-4px_-4px_8px_#ffffff] flex flex-col gap-4"
+                  className="p-5 lg:p-6 rounded-2xl bg-surface aero-in flex flex-col gap-4"
                 >
                   {/* Group Summary Header */}
                   <div className="flex justify-between items-start">
@@ -176,9 +205,9 @@ export default function BudgetOverview() {
                   </div>
 
                   {/* Group Main Progress Bar */}
-                  <div className="h-3.5 w-full bg-[#d2d2d2] rounded-full overflow-hidden shadow-[inset_1px_1px_3px_#bebebe,_inset_-1px_-1px_3px_#ffffff]">
+                  <div className="h-3.5 w-full bg-surface-lo rounded-full overflow-hidden aero-in-sm">
                     <div
-                      className="h-full transition-all duration-500 rounded-full"
+                      className="h-full transition-all duration-500 rounded-full aero-fill"
                       style={{
                         width: `${groupPercent}%`,
                         backgroundColor: isOver ? "#ef4444" : group.barColor,
@@ -224,9 +253,9 @@ export default function BudgetOverview() {
                             </div>
 
                             {/* Mini Progress Bar */}
-                            <div className="h-2 w-full bg-[#d2d2d2] rounded-full overflow-hidden shadow-[inset_1px_1px_2px_#bebebe,_inset_-1px_-1px_2px_#ffffff]">
+                            <div className="h-2 w-full bg-surface-lo rounded-full overflow-hidden aero-in-sm">
                               <div
-                                className="h-full transition-all duration-500 rounded-full"
+                                className="h-full transition-all duration-500 rounded-full aero-fill"
                                 style={{
                                   width: `${catPercent}%`,
                                   backgroundColor: isCatOver ? "#ef4444" : (item.category?.color || group.barColor),

@@ -102,7 +102,7 @@ export default function AddCategoryModal({
             {/* Modal */}
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
                 <div
-                    className="w-full max-w-md bg-[#e0e0e0] rounded-[24px] shadow-[10px_10px_30px_#bebebe,_-10px_-10px_30px_#ffffff] p-6 pointer-events-auto animate-in zoom-in-95 duration-200"
+                    className="w-full max-w-md bg-surface rounded-2xl aero-xl p-6 pointer-events-auto animate-in zoom-in-95 duration-200"
                     onClick={(e) => e.stopPropagation()}
                 >
                     {/* Header */}
@@ -115,21 +115,21 @@ export default function AddCategoryModal({
                         </div>
                         <button
                             onClick={handleClose}
-                            className="w-9 h-9 rounded-xl bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] hover:shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] active:scale-95 transition-all flex items-center justify-center text-gray-600 font-bold text-lg"
+                            className="aero-close"
                         >
                             ✕
                         </button>
                     </div>
 
                     {/* Tab switcher */}
-                    <div className="flex mb-5 p-1 rounded-xl bg-[#e0e0e0] shadow-[inset_2px_2px_5px_#bebebe,_inset_-2px_-2px_5px_#ffffff]">
+                    <div className="flex mb-5 p-1 rounded-xl bg-surface aero-in">
                         {(["create", "existing"] as const).map((t) => (
                             <button
                                 key={t}
                                 onClick={() => setTab(t)}
                                 className={`flex-1 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-all ${
                                     tab === t
-                                        ? "bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] text-blue-600"
+                                        ? "bg-surface aero-sm text-blue-600"
                                         : "text-gray-500 hover:text-gray-700"
                                 }`}
                             >
@@ -150,7 +150,7 @@ export default function AddCategoryModal({
                                     value={categoryName}
                                     onChange={(e) => setCategoryName(e.target.value)}
                                     placeholder="e.g., Groceries, Netflix, Gas"
-                                    className="w-full px-4 py-3 rounded-xl bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] outline-none text-gray-800 font-semibold placeholder:text-gray-400"
+                                    className="w-full px-4 py-3 rounded-xl bg-surface aero-in outline-none text-gray-800 font-semibold placeholder:text-gray-400"
                                     autoFocus
                                 />
                             </div>
@@ -167,8 +167,8 @@ export default function AddCategoryModal({
                                             onClick={() => setSelectedColor(color)}
                                             className={`w-9 h-9 rounded-full transition-all ${
                                                 selectedColor === color
-                                                    ? "ring-4 ring-blue-500 ring-offset-2 ring-offset-[#e0e0e0] scale-110"
-                                                    : "hover:scale-110 shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff]"
+                                                    ? "ring-4 ring-blue-500 ring-offset-2 ring-offset-white scale-110"
+                                                    : "hover:scale-110 aero-sm"
                                             }`}
                                             style={{ backgroundColor: color }}
                                         />
@@ -180,14 +180,14 @@ export default function AddCategoryModal({
                                 <button
                                     type="button"
                                     onClick={handleClose}
-                                    className="flex-1 px-5 py-3 rounded-xl bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] hover:shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] active:scale-95 transition-all text-sm font-black text-gray-600"
+                                    className="flex-1 px-5 py-3 rounded-xl bg-surface aero-sm transition-all text-sm font-black text-gray-600"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={!categoryName.trim() || createMutation.isPending}
-                                    className="flex-1 px-5 py-3 rounded-xl bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] hover:shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] active:scale-95 transition-all text-sm font-black text-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="flex-1 px-5 py-3 rounded-xl bg-surface aero-sm transition-all text-sm font-black text-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     {createMutation.isPending ? "Creating..." : "Create Category"}
                                 </button>
@@ -199,7 +199,7 @@ export default function AddCategoryModal({
                     {tab === "existing" && (
                         <div className="flex flex-col gap-4">
                             {/* Search */}
-                            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#e0e0e0] shadow-[inset_2px_2px_5px_#bebebe,_inset_-2px_-2px_5px_#ffffff]">
+                            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-surface aero-in">
                                 <span className="text-gray-400 text-sm">🔍</span>
                                 <input
                                     type="text"
@@ -212,7 +212,7 @@ export default function AddCategoryModal({
                             </div>
 
                             {/* List */}
-                            <div className="max-h-52 overflow-y-auto flex flex-col gap-1 pr-1 custom-scrollbar rounded-xl bg-[#e0e0e0] shadow-[inset_2px_2px_5px_#bebebe,_inset_-2px_-2px_5px_#ffffff] p-2">
+                            <div className="max-h-52 overflow-y-auto flex flex-col gap-1 pr-1 custom-scrollbar rounded-xl bg-surface aero-in p-2">
                                 {addableCategories.length === 0 ? (
                                     <p className="text-center text-xs text-gray-400 font-semibold py-6">
                                         {allCategories.filter(c => c.group === groupName).length === 0
@@ -226,8 +226,8 @@ export default function AddCategoryModal({
                                             onClick={() => setSelectedId(selectedId === c.id ? null : c.id)}
                                             className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-left transition-all ${
                                                 selectedId === c.id
-                                                    ? "bg-[#e0e0e0] shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] text-blue-600"
-                                                    : "hover:bg-[#d8d8d8] text-gray-700"
+                                                    ? "bg-surface aero-in-sm text-blue-600"
+                                                    : "hover:bg-sky-100 text-gray-700"
                                             }`}
                                         >
                                             <span
@@ -247,14 +247,14 @@ export default function AddCategoryModal({
                                 <button
                                     type="button"
                                     onClick={handleClose}
-                                    className="flex-1 px-5 py-3 rounded-xl bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] hover:shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] active:scale-95 transition-all text-sm font-black text-gray-600"
+                                    className="flex-1 px-5 py-3 rounded-xl bg-surface aero-sm transition-all text-sm font-black text-gray-600"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     onClick={handleAddExisting}
                                     disabled={!selectedId || addExistingMutation.isPending}
-                                    className="flex-1 px-5 py-3 rounded-xl bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] hover:shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] active:scale-95 transition-all text-sm font-black text-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="flex-1 px-5 py-3 rounded-xl bg-surface aero-sm transition-all text-sm font-black text-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     {addExistingMutation.isPending ? "Adding..." : "Add to Budget"}
                                 </button>

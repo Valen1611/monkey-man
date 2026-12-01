@@ -89,35 +89,35 @@ export default function RulesPage() {
     return (
         <div className="flex-1 p-4 mt-8 w-full max-w-lg mx-auto">
             {/* Header / Add Button */}
-            <div className="mb-8 p-6 rounded-[20px] bg-[#e0e0e0] shadow-[inset_11px_11px_16px_#a4a4a4,_inset_-11px_-11px_10px_#ffffff] flex justify-between items-center">
+            <div className="mb-8 p-6 rounded-2xl bg-surface aero-xl flex justify-between items-center">
                 <h2 className="text-2xl font-bold text-gray-700">Parser Rules</h2>
                 <button
                     onClick={() => {
                         if (isFormOpen) resetForm();
                         else openCreateForm();
                     }}
-                    className={`w-12 h-12 flex items-center justify-center rounded-xl bg-[#e0e0e0] transition-all duration-300 ${isFormOpen ? 'shadow-[inset_4px_4px_8px_#bebebe,_inset_-4px_-4px_8px_#ffffff] text-blue-500 scale-95' : 'shadow-[4px_4px_8px_#bebebe,_-4px_-4px_8px_#ffffff] text-gray-700 hover:shadow-[inset_4px_4px_8px_#bebebe,_inset_-4px_-4px_8px_#ffffff] hover:scale-95'} text-2xl font-light outline-none`}
+                    className={`w-12 h-12 flex items-center justify-center rounded-xl bg-surface transition-all duration-300 ${isFormOpen ? 'aero-in-lg text-blue-500 scale-95' : 'aero text-gray-700'} text-2xl font-light outline-none`}
                 >
                     {isFormOpen ? '×' : '+'}
                 </button>
             </div>
 
             {error && (
-                <div className="mb-4 p-3 rounded-xl text-sm text-red-600 bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff]">
+                <div className="mb-4 p-3 rounded-xl text-sm text-red-600 bg-surface aero-in">
                     {error.message}
                 </div>
             )}
 
             {/* Form */}
             {isFormOpen && (
-                <form onSubmit={handleSubmit} className="mb-8 p-6 rounded-[20px] bg-[#e0e0e0] shadow-[inset_11px_11px_16px_#a4a4a4,_inset_-11px_-11px_10px_#ffffff] flex flex-col gap-4">
+                <form onSubmit={handleSubmit} className="mb-8 p-6 rounded-2xl bg-surface aero-xl flex flex-col gap-4">
                     <h3 className="text-lg font-bold text-gray-600 mb-2">
                         {isEditing ? "Edit Rule" : "New Rule"}
                     </h3>
                     <select
                         value={keyType}
                         onChange={(e) => setKeyType(e.target.value)}
-                        className="w-full p-3 text-sm rounded-xl bg-[#e0e0e0] shadow-[5px_5px_10px_#bebebe,_-5px_-5px_10px_#ffffff] outline-none text-gray-700 font-semibold appearance-none"
+                        className="w-full p-3 text-sm rounded-xl bg-surface aero outline-none text-gray-700 font-semibold appearance-none"
                         required
                         disabled={isEditing}
                     >
@@ -131,13 +131,13 @@ export default function RulesPage() {
                         placeholder="Key value (e.g. CBU or sender email/domain)"
                         value={keyValue}
                         onChange={(e) => setKeyValue(e.target.value)}
-                        className="w-full p-3 text-sm rounded-xl bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] outline-none text-gray-700"
+                        className="w-full p-3 text-sm rounded-xl bg-surface aero-in outline-none text-gray-700"
                         required
                     />
                     <select
                         value={categoryId}
                         onChange={(e) => setCategoryId(e.target.value)}
-                        className="w-full p-3 text-sm rounded-xl bg-[#e0e0e0] shadow-[5px_5px_10px_#bebebe,_-5px_-5px_10px_#ffffff] outline-none text-gray-700 font-semibold appearance-none"
+                        className="w-full p-3 text-sm rounded-xl bg-surface aero outline-none text-gray-700 font-semibold appearance-none"
                     >
                         <option value="">No category</option>
                         {categories.map(cat => (
@@ -153,7 +153,7 @@ export default function RulesPage() {
                         <select
                             value={walletId}
                             onChange={(e) => setWalletId(e.target.value)}
-                            className="w-full p-3 text-sm rounded-xl bg-[#e0e0e0] shadow-[5px_5px_10px_#bebebe,_-5px_-5px_10px_#ffffff] outline-none text-gray-700 font-semibold appearance-none"
+                            className="w-full p-3 text-sm rounded-xl bg-surface aero outline-none text-gray-700 font-semibold appearance-none"
                         >
                             <option value="">No wallet</option>
                             {wallets.map(wallet => (
@@ -173,7 +173,7 @@ export default function RulesPage() {
                     <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="mt-2 w-full p-4 rounded-xl font-bold text-white bg-blue-500 shadow-[5px_5px_10px_#bebebe,_-5px_-5px_10px_#ffffff] hover:bg-blue-600 transition-colors active:scale-95 disabled:opacity-50"
+                        className="mt-2 w-full p-4 rounded-xl font-bold aero-primary transition-colors disabled:opacity-50"
                     >
                         {isEditing ? "Save Changes" : "Create Rule"}
                     </button>
@@ -181,15 +181,15 @@ export default function RulesPage() {
             )}
 
             {/* List */}
-            <div className="p-6 rounded-[20px] bg-[#e0e0e0] shadow-[inset_11px_11px_16px_#a4a4a4,_inset_-11px_-11px_10px_#ffffff] flex flex-col gap-4">
+            <div className="p-6 rounded-2xl bg-surface aero-xl flex flex-col gap-4">
                 {rules.length === 0 ? (
                     <p className="text-gray-500 text-center text-sm">No rules defined yet.</p>
                 ) : (
                     rules.map(rule => (
-                        <div key={rule.id} className="flex justify-between items-center p-4 rounded-2xl bg-[#e0e0e0] shadow-[5px_5px_10px_#bebebe,_-5px_-5px_10px_#ffffff]">
+                        <div key={rule.id} className="flex justify-between items-center p-4 rounded-2xl bg-surface aero">
                             <div className="flex flex-col gap-1.5">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-md bg-[#d8d8d8] text-gray-600 shadow-[inset_1px_1px_2px_#bebebe,_inset_-1px_-1px_2px_#ffffff]">
+                                    <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-md bg-[#d8d8d8] text-gray-600 aero-in-sm">
                                         IF {rule.keyType}
                                     </span>
                                     <span className="font-semibold text-gray-800 text-sm font-mono break-all">
@@ -227,14 +227,14 @@ export default function RulesPage() {
                             <div className="flex items-center gap-2">
                                 <button
                                     onClick={() => openEditForm(rule)}
-                                    className="px-3 py-1 text-xs text-blue-500 font-medium rounded-xl bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] hover:shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] active:scale-95 transition-all"
+                                    className="px-3 py-1 text-xs text-blue-500 font-medium rounded-xl bg-surface aero-sm transition-all"
                                 >
                                     Edit
                                 </button>
                                 <button
                                     onClick={() => handleDelete(rule)}
                                     disabled={deleteMutation.isPending}
-                                    className="px-3 py-1 text-xs text-red-500 font-medium rounded-xl bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] hover:shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] active:scale-95 transition-all disabled:opacity-50"
+                                    className="px-3 py-1 text-xs text-red-500 font-medium rounded-xl bg-surface aero-sm transition-all disabled:opacity-50"
                                 >
                                     Delete
                                 </button>

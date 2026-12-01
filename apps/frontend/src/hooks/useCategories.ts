@@ -52,7 +52,8 @@ export function useUpdateCategory() {
             return res.json();
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['categories'] });
+            // Also changes transactions, balances, budgets and stats
+            queryClient.invalidateQueries();
         }
     });
 }
@@ -68,7 +69,8 @@ export function useDeleteCategory() {
             return res.json();
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['categories'] });
+            // Also changes transactions, balances, budgets and stats
+            queryClient.invalidateQueries();
         }
     });
 }

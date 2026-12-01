@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useSavingsOverview } from "@/src/hooks/useSavings";
 import { useCategories, Category } from "@/src/hooks/useCategories";
 import { useWallets, Wallet } from "@/src/hooks/useWallets";
 import { useCreateTransaction } from "@/src/hooks/useTransactions";
 import { moneyFormat } from "@/src/utils/utils";
+import { localDay } from "@/src/utils/dates";
 
 interface QuickAddTransactionModalProps {
   isOpen: boolean;
@@ -21,10 +23,15 @@ export default function QuickAddTransactionModal({
 
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
-  const [date, setDate] = useState(() => new Date().toISOString().split("T")[0]);
+  // null = today, worked out on render: the tab can stay open for days
+  const [pickedDate, setDate] = useState<string | null>(null);
+  const date = pickedDate ?? localDay();
   const [selectedCategoryId, setSelectedCategoryId] = useState("");
   const [selectedWalletId, setSelectedWalletId] = useState("");
   const [selectedToWalletId, setSelectedToWalletId] = useState("");
+  const [savingsAccountChoice, setSavingsAccountChoice] = useState<string | null>(null); // null = default (first account)
+  const { data: savingsOverview } = useSavingsOverview();
+  const savingsAccounts = savingsOverview?.accounts ?? [];
   const [activeGroupFilter, setActiveGroupFilter] = useState<string>("VARIABLE");
 
   // Default selection when data loads
@@ -62,6 +69,8 @@ export default function QuickAddTransactionModal({
 
   const currentCategory = categories.find((c) => c.id === selectedCategoryId);
   const isTransfer = currentCategory?.group === "TRANSFER";
+  const isSavings = currentCategory?.group === "SAVINGS";
+  const savingsAccountId = savingsAccountChoice ?? savingsAccounts[0]?.id ?? "";
   const filteredCategories = categories.filter(
     (c) => c.group === activeGroupFilter
   );
@@ -76,13 +85,15 @@ export default function QuickAddTransactionModal({
       {
         amount: parsedAmount,
         description: description.trim() || undefined,
-        date: date || new Date().toISOString().split("T")[0],
+        date: date || localDay(),
         categoryId: selectedCategoryId,
         walletId: selectedWalletId,
         toWalletId: isTransfer ? selectedToWalletId : undefined,
+        savingsAccountId: isSavings && savingsAccountId ? savingsAccountId : null,
       },
       {
         onSuccess: () => {
+          setDate(null);
           setAmount("");
           setDescription("");
           onClose();
@@ -98,11 +109,11 @@ export default function QuickAddTransactionModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg p-6 sm:p-8 rounded-[28px] bg-[#e0e0e0] shadow-[15px_15px_30px_#bebebe,_-15px_-15px_30px_#ffffff] flex flex-col gap-6 max-h-[92vh] overflow-y-auto custom-scrollbar">
+      <div className="relative w-full max-w-lg p-6 sm:p-8 rounded-2xl bg-surface aero-xl flex flex-col gap-6 max-h-[92vh] overflow-y-auto custom-scrollbar">
         {/* Modal Header */}
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] flex items-center justify-center text-blue-600 font-black text-xl">
+            <div className="w-10 h-10 rounded-2xl bg-surface aero-in flex items-center justify-center text-blue-600 font-black text-xl">
               ⚡
             </div>
             <div>
@@ -116,7 +127,7 @@ export default function QuickAddTransactionModal({
           </div>
           <button
             onClick={onClose}
-            className="w-10 h-10 rounded-xl bg-[#e0e0e0] shadow-[4px_4px_8px_#bebebe,_-4px_-4px_8px_#ffffff] hover:shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] text-gray-600 font-bold active:scale-95 transition-all flex items-center justify-center text-lg"
+            className="aero-close"
           >
             ✕
           </button>
@@ -140,7 +151,7 @@ export default function QuickAddTransactionModal({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 required
-                className="w-full pl-10 pr-4 py-4 text-3xl font-black text-gray-800 rounded-2xl bg-[#e0e0e0] shadow-[inset_4px_4px_8px_#bebebe,_inset_-4px_-4px_8px_#ffffff] outline-none tracking-tight"
+                className="w-full pl-10 pr-4 py-4 text-3xl font-black text-gray-800 rounded-2xl bg-surface aero-in-lg outline-none tracking-tight"
               />
             </div>
             {/* Quick Increment Chips */}
@@ -150,7 +161,7 @@ export default function QuickAddTransactionModal({
                   key={step}
                   type="button"
                   onClick={() => addAmountChip(step)}
-                  className="px-3 py-1.5 text-xs font-extrabold rounded-xl bg-[#e0e0e0] shadow-[2px_2px_5px_#bebebe,_-2px_-2px_5px_#ffffff] hover:shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] active:scale-95 text-gray-700 transition-all"
+                  className="px-3 py-1.5 text-xs font-extrabold rounded-xl bg-surface aero-sm text-gray-700 transition-all"
                 >
                   +{moneyFormat(step)}
                 </button>
@@ -163,7 +174,7 @@ export default function QuickAddTransactionModal({
             <label className="text-xs font-extrabold uppercase tracking-wider text-gray-500 ml-1">
               Group Type
             </label>
-            <div className="flex flex-wrap gap-2 bg-[#e0e0e0] p-1.5 rounded-2xl shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff]">
+            <div className="flex flex-wrap gap-2 bg-surface p-1.5 rounded-2xl aero-in-sm">
               {["VARIABLE", "FIXED", "SAVINGS", "INCOME", "TRANSFER"].map(
                 (grp) => (
                   <button
@@ -176,7 +187,7 @@ export default function QuickAddTransactionModal({
                     }}
                     className={`flex-1 min-w-[70px] py-1.5 text-[11px] font-black uppercase tracking-wider rounded-xl transition-all ${
                       activeGroupFilter === grp
-                        ? "bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] text-blue-600 scale-95"
+                        ? "bg-surface aero-in text-blue-600 scale-95"
                         : "text-gray-600 hover:text-gray-800"
                     }`}
                   >
@@ -207,8 +218,8 @@ export default function QuickAddTransactionModal({
                       onClick={() => setSelectedCategoryId(cat.id)}
                       className={`px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 transition-all ${
                         isSelected
-                          ? "bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] scale-95"
-                          : "bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] hover:scale-95"
+                          ? "bg-surface aero-in scale-95"
+                          : "bg-surface aero-sm"
                       }`}
                     >
                       <span
@@ -244,8 +255,8 @@ export default function QuickAddTransactionModal({
                     onClick={() => setSelectedWalletId(wallet.id)}
                     className={`p-3 rounded-2xl flex flex-col items-start gap-1 transition-all ${
                       isSelected
-                        ? "bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] border border-blue-400/30 scale-95"
-                        : "bg-[#e0e0e0] shadow-[4px_4px_8px_#bebebe,_-4px_-4px_8px_#ffffff] hover:scale-95"
+                        ? "bg-surface aero-in border border-blue-400/30 scale-95"
+                        : "bg-surface aero"
                     }`}
                   >
                     <div className="flex items-center gap-2">
@@ -266,6 +277,33 @@ export default function QuickAddTransactionModal({
             </div>
           </div>
 
+          {/* Savings account (if Savings) — the money leaves the wallet and lands here */}
+          {isSavings && (
+            <div className="flex flex-col gap-2">
+              <label className="text-xs font-extrabold uppercase tracking-wider text-gray-500 ml-1">
+                Into savings account
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {[...savingsAccounts.map((a) => ({ id: a.id, name: a.name, color: a.color })), { id: "", name: "Decide later", color: "#94a3b8" }].map((a) => {
+                  const isSelected = savingsAccountId === a.id;
+                  return (
+                    <button
+                      key={a.id || "none"}
+                      type="button"
+                      onClick={() => setSavingsAccountChoice(a.id)}
+                      className={`p-3 rounded-2xl flex items-center gap-2 transition-all ${
+                        isSelected ? "bg-surface aero-in border border-teal-500/30 scale-95" : "bg-surface aero"
+                      }`}
+                    >
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: a.color }} />
+                      <span className="text-xs font-bold text-gray-800 truncate">{a.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Destination Wallet (if Transfer) */}
           {isTransfer && (
             <div className="flex flex-col gap-2">
@@ -284,8 +322,8 @@ export default function QuickAddTransactionModal({
                         onClick={() => setSelectedToWalletId(wallet.id)}
                         className={`p-3 rounded-2xl flex flex-col items-start gap-1 transition-all ${
                           isSelected
-                            ? "bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] border border-green-500/30 scale-95"
-                            : "bg-[#e0e0e0] shadow-[4px_4px_8px_#bebebe,_-4px_-4px_8px_#ffffff] hover:scale-95"
+                            ? "bg-surface aero-in border border-green-500/30 scale-95"
+                            : "bg-surface aero"
                         }`}
                       >
                         <div className="flex items-center gap-2">
@@ -317,7 +355,7 @@ export default function QuickAddTransactionModal({
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full p-3 rounded-xl bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] outline-none text-xs font-bold text-gray-700"
+                className="w-full p-3 rounded-xl bg-surface aero-in outline-none text-xs font-bold text-gray-700"
               />
             </div>
             <div className="flex flex-col gap-1">
@@ -329,7 +367,7 @@ export default function QuickAddTransactionModal({
                 placeholder="e.g. Almuerzo con amigos"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full p-3 rounded-xl bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] outline-none text-xs font-semibold text-gray-700 placeholder-gray-400"
+                className="w-full p-3 rounded-xl bg-surface aero-in outline-none text-xs font-semibold text-gray-700 placeholder-gray-400"
               />
             </div>
           </div>
@@ -339,14 +377,14 @@ export default function QuickAddTransactionModal({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-3.5 rounded-xl bg-[#e0e0e0] shadow-[5px_5px_10px_#bebebe,_-5px_-5px_10px_#ffffff] hover:shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] text-sm font-extrabold text-gray-600 active:scale-95 transition-all"
+              className="flex-1 py-3.5 rounded-xl bg-surface aero text-sm font-extrabold text-gray-600 transition-all"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={createMutation.isPending || !amount}
-              className="flex-1 py-3.5 rounded-xl bg-[#e0e0e0] shadow-[5px_5px_10px_#bebebe,_-5px_-5px_10px_#ffffff] hover:shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] text-sm font-extrabold text-blue-600 disabled:opacity-50 active:scale-95 transition-all"
+              className="flex-1 py-3.5 rounded-xl aero-primary text-sm font-bold disabled:opacity-50 transition-all"
             >
               {createMutation.isPending ? "Saving..." : "Record Transaction"}
             </button>

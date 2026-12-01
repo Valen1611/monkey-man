@@ -9,6 +9,7 @@ import { useCategories } from "@/src/hooks/useCategories";
 import { useWallets } from "@/src/hooks/useWallets";
 import { Transaction } from "@/src/services/transactionService";
 import { moneyFormat } from "@/src/utils/utils";
+import { parseDate } from "@/src/utils/dates";
 
 export default function LogPage() {
   const { data: transactions = [], isLoading, isError } = useTransactions();
@@ -84,11 +85,11 @@ export default function LogPage() {
     return true;
   });
 
-  const sortedTransactions = [...filteredTransactions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  const sortedTransactions = [...filteredTransactions].sort((a, b) => parseDate(b.date).getTime() - parseDate(a.date).getTime());
 
   const groupedTransactions = useMemo(() => {
     return sortedTransactions.reduce((acc, tx) => {
-      const dateObj = new Date(tx.date);
+      const dateObj = parseDate(tx.date);
       const dateStr = dateObj.toLocaleDateString(undefined, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
       if (!acc[dateStr]) acc[dateStr] = [];
       acc[dateStr].push(tx);
@@ -107,7 +108,7 @@ export default function LogPage() {
   return (
     <div className="flex-1 p-4 mt-8 w-full max-w-2xl mx-auto flex flex-col gap-6">
       {/* Top Search & Filter Card */}
-      <div className="p-6 rounded-[24px] bg-[#e0e0e0] shadow-[10px_10px_20px_#bebebe,_-10px_-10px_20px_#ffffff] flex flex-col gap-4">
+      <div className="p-6 rounded-2xl bg-surface aero-xl flex flex-col gap-4">
         {/* Search bar + Add button */}
         <div className="flex gap-4 items-center">
           <div className="relative flex-1">
@@ -119,7 +120,7 @@ export default function LogPage() {
               placeholder="Search by note, category or wallet..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] border-none outline-none text-sm font-semibold text-gray-700 placeholder-gray-400"
+              className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-surface aero-in border-none outline-none text-sm font-semibold text-gray-700 placeholder-gray-400"
             />
             {searchQuery && (
               <button
@@ -132,7 +133,7 @@ export default function LogPage() {
           </div>
           <button
             onClick={() => setIsAdding(true)}
-            className="px-4 h-12 shrink-0 flex items-center gap-2 rounded-2xl bg-[#e0e0e0] shadow-[5px_5px_10px_#bebebe,_-5px_-5px_10px_#ffffff] hover:shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] text-blue-600 font-black text-sm active:scale-95 transition-all outline-none"
+            className="px-4 h-12 shrink-0 flex items-center gap-2 rounded-2xl bg-surface aero text-blue-600 font-black text-sm transition-all outline-none"
             title="Add transaction (Hotkey: N)"
           >
             <span className="text-xl leading-none">+</span>
@@ -151,8 +152,8 @@ export default function LogPage() {
               onClick={() => setSelectedGroup(grp)}
               className={`px-3 py-1.5 text-xs font-extrabold rounded-xl transition-all ${
                 selectedGroup === grp
-                  ? "bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] text-blue-600 scale-95"
-                  : "bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] text-gray-600 hover:text-gray-800"
+                  ? "bg-surface aero-in text-blue-600 scale-95"
+                  : "bg-surface aero-sm text-gray-600 hover:text-gray-800"
               }`}
             >
               {grp}
@@ -171,8 +172,8 @@ export default function LogPage() {
               onClick={() => setFilterOrigin(origin)}
               className={`px-3 py-1.5 text-xs font-extrabold rounded-xl transition-all ${
                 filterOrigin === origin
-                  ? "bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] text-blue-600 scale-95"
-                  : "bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] text-gray-600 hover:text-gray-800"
+                  ? "bg-surface aero-in text-blue-600 scale-95"
+                  : "bg-surface aero-sm text-gray-600 hover:text-gray-800"
               }`}
             >
               {origin === "ALL" ? "All" : origin === "AUTO" ? "⚡ Auto" : "✍️ Manual"}
@@ -190,8 +191,8 @@ export default function LogPage() {
               onClick={() => setFilterWalletId("ALL")}
               className={`px-3 py-1 text-xs font-extrabold rounded-xl transition-all ${
                 filterWalletId === "ALL"
-                  ? "bg-[#e0e0e0] shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] text-blue-600 scale-95"
-                  : "bg-[#e0e0e0] shadow-[2px_2px_4px_#bebebe,_-2px_-2px_4px_#ffffff] text-gray-600 hover:text-gray-800"
+                  ? "bg-surface aero-in-sm text-blue-600 scale-95"
+                  : "bg-surface aero-sm text-gray-600 hover:text-gray-800"
               }`}
             >
               All
@@ -202,8 +203,8 @@ export default function LogPage() {
                 onClick={() => setFilterWalletId(w.id)}
                 className={`px-3 py-1 text-xs font-extrabold rounded-xl flex items-center gap-1.5 transition-all ${
                   filterWalletId === w.id
-                    ? "bg-[#e0e0e0] shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] text-blue-600 scale-95"
-                    : "bg-[#e0e0e0] shadow-[2px_2px_4px_#bebebe,_-2px_-2px_4px_#ffffff] text-gray-600 hover:text-gray-800"
+                    ? "bg-surface aero-in-sm text-blue-600 scale-95"
+                    : "bg-surface aero-sm text-gray-600 hover:text-gray-800"
                 }`}
               >
                 <span className="w-2 h-2 rounded-full" style={{ backgroundColor: w.color }} />
@@ -216,15 +217,15 @@ export default function LogPage() {
 
       {/* Results Header */}
       <div className="flex justify-between items-center px-3">
-        <span className="text-xs font-black uppercase tracking-wider text-gray-500">
+        <span className="text-xs font-bold uppercase tracking-wider on-glass">
           {filteredTransactions.length} {filteredTransactions.length === 1 ? "Transaction" : "Transactions"} Found
         </span>
         {filteredTransactions.length > 0 && (
-          <span className="text-xs font-bold text-gray-600">
+          <span className="text-xs font-bold on-glass">
             Net:{" "}
             <span
               className={`font-black ${
-                filteredTotal >= 0 ? "text-green-600" : "text-gray-800"
+                filteredTotal >= 0 ? "text-emerald-200" : "text-rose-200"
               }`}
             >
               {moneyFormat(filteredTotal)}
@@ -234,7 +235,7 @@ export default function LogPage() {
       </div>
 
       {/* Transaction List Container */}
-      <div className="p-6 rounded-[24px] bg-[#e0e0e0] shadow-[inset_10px_10px_20px_#bebebe,_inset_-10px_-10px_20px_#ffffff]">
+      <div className="p-6 rounded-2xl bg-surface aero-xl">
         {isLoading ? (
           <div className="text-center text-gray-500 py-10 font-bold">Loading transactions...</div>
         ) : isError ? (

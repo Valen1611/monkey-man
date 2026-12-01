@@ -79,17 +79,17 @@ export default function WalletsPage() {
     return (
         <div className="flex-1 p-4 mt-8 w-full max-w-lg mx-auto">
             {/* Header / Add Button */}
-            <div className="mb-8 p-6 rounded-[20px] bg-[#e0e0e0] shadow-[inset_11px_11px_16px_#a4a4a4,_inset_-11px_-11px_10px_#ffffff] flex justify-between items-center">
+            <div className="mb-8 p-6 rounded-2xl bg-surface aero-xl flex justify-between items-center">
                 <h2 className="text-2xl font-bold text-gray-700">Wallets</h2>
                 <button
                     onClick={() => {
                         if (isFormOpen) resetForm();
                         else openCreateForm();
                     }}
-                    className={`w-12 h-12 flex items-center justify-center rounded-xl bg-[#e0e0e0] transition-all duration-300 ${
+                    className={`w-12 h-12 flex items-center justify-center rounded-xl bg-surface transition-all duration-300 ${
                         isFormOpen
-                            ? "shadow-[inset_4px_4px_8px_#bebebe,_inset_-4px_-4px_8px_#ffffff] text-blue-500 scale-95"
-                            : "shadow-[4px_4px_8px_#bebebe,_-4px_-4px_8px_#ffffff] text-gray-700 hover:shadow-[inset_4px_4px_8px_#bebebe,_inset_-4px_-4px_8px_#ffffff] hover:scale-95"
+                            ? "aero-in-lg text-blue-500 scale-95"
+                            : "aero text-gray-700"
                     } text-2xl font-light outline-none`}
                 >
                     {isFormOpen ? "×" : "+"}
@@ -97,7 +97,7 @@ export default function WalletsPage() {
             </div>
 
             {error && (
-                <div className="mb-4 p-3 rounded-xl text-sm text-red-600 bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff]">
+                <div className="mb-4 p-3 rounded-xl text-sm text-red-600 bg-surface aero-in">
                     {error.message}
                 </div>
             )}
@@ -106,7 +106,7 @@ export default function WalletsPage() {
             {isFormOpen && (
                 <form
                     onSubmit={handleSubmit}
-                    className="mb-8 p-6 rounded-[20px] bg-[#e0e0e0] shadow-[inset_11px_11px_16px_#a4a4a4,_inset_-11px_-11px_10px_#ffffff] flex flex-col gap-4"
+                    className="mb-8 p-6 rounded-2xl bg-surface aero-xl flex flex-col gap-4"
                 >
                     <h3 className="text-lg font-bold text-gray-600 mb-2">
                         {editingId ? "Edit Wallet" : "New Wallet"}
@@ -117,14 +117,14 @@ export default function WalletsPage() {
                             placeholder="Wallet Name (e.g. Santander, Mercado Pago)"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
-                            className="flex-1 p-3 text-sm rounded-xl bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] outline-none text-gray-700 font-semibold"
+                            className="flex-1 p-3 text-sm rounded-xl bg-surface aero-in outline-none text-gray-700 font-semibold"
                             required
                         />
                         <input
                             type="color"
                             value={color}
                             onChange={(e) => setColor(e.target.value)}
-                            className="w-12 h-12 p-1 rounded-xl bg-[#e0e0e0] shadow-[5px_5px_10px_#bebebe,_-5px_-5px_10px_#ffffff] outline-none cursor-pointer"
+                            className="w-12 h-12 p-1 rounded-xl bg-surface aero outline-none cursor-pointer"
                         />
                     </div>
                     <div>
@@ -137,7 +137,7 @@ export default function WalletsPage() {
                             placeholder="0.00"
                             value={balance}
                             onChange={(e) => setBalance(e.target.value)}
-                            className="w-full p-3 text-sm rounded-xl bg-[#e0e0e0] shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] outline-none text-gray-700 font-semibold"
+                            className="w-full p-3 text-sm rounded-xl bg-surface aero-in outline-none text-gray-700 font-semibold"
                         />
                     </div>
                     <div>
@@ -164,7 +164,7 @@ export default function WalletsPage() {
                             />
                             <label
                                 htmlFor="wallet-logo-file"
-                                className="px-3 py-2.5 text-xs font-bold rounded-xl bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] text-gray-700 hover:shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] cursor-pointer transition-all active:scale-95 shrink-0"
+                                className="px-3 py-2.5 text-xs font-bold rounded-xl bg-surface aero-sm text-gray-700 cursor-pointer transition-all shrink-0"
                             >
                                 Upload Logo
                             </label>
@@ -173,7 +173,7 @@ export default function WalletsPage() {
                                 placeholder="Or image URL"
                                 value={imageUrl}
                                 onChange={(e) => setImageUrl(e.target.value)}
-                                className="flex-1 p-2.5 text-xs rounded-xl bg-[#e0e0e0] shadow-[inset_2px_2px_4px_#bebebe,_inset_-2px_-2px_4px_#ffffff] outline-none text-gray-700 font-medium"
+                                className="flex-1 p-2.5 text-xs rounded-xl bg-surface aero-in-sm outline-none text-gray-700 font-medium"
                             />
                             {imageUrl && (
                                 <div className="relative w-9 h-9 rounded-lg overflow-hidden bg-white shadow-md shrink-0 flex items-center justify-center p-1">
@@ -192,7 +192,7 @@ export default function WalletsPage() {
                     <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="mt-2 w-full p-4 rounded-xl font-bold text-white bg-blue-500 shadow-[5px_5px_10px_#bebebe,_-5px_-5px_10px_#ffffff] hover:bg-blue-600 transition-colors active:scale-95 disabled:opacity-50"
+                        className="mt-2 w-full p-4 rounded-xl font-bold aero-primary transition-colors disabled:opacity-50"
                     >
                         {editingId ? "Save Changes" : "Create Wallet"}
                     </button>
@@ -200,14 +200,14 @@ export default function WalletsPage() {
             )}
 
             {/* List */}
-            <div className="p-6 rounded-[20px] bg-[#e0e0e0] shadow-[inset_11px_11px_16px_#a4a4a4,_inset_-11px_-11px_10px_#ffffff] flex flex-col gap-4">
+            <div className="p-6 rounded-2xl bg-surface aero-xl flex flex-col gap-4">
                 {wallets.length === 0 ? (
                     <p className="text-gray-500 text-center text-sm">No wallets defined yet.</p>
                 ) : (
                     wallets.map((wallet) => (
                         <div
                             key={wallet.id}
-                            className="flex justify-between items-center p-4 rounded-2xl bg-[#e0e0e0] shadow-[5px_5px_10px_#bebebe,_-5px_-5px_10px_#ffffff]"
+                            className="flex justify-between items-center p-4 rounded-2xl bg-surface aero"
                         >
                             <div className="flex items-center gap-3">
                                 {wallet.imageUrl ? (
@@ -230,14 +230,14 @@ export default function WalletsPage() {
                             <div className="flex items-center gap-2">
                                 <button
                                     onClick={() => openEditForm(wallet)}
-                                    className="px-3 py-1 text-xs text-blue-500 font-medium rounded-xl bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] hover:shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] active:scale-95 transition-all"
+                                    className="px-3 py-1 text-xs text-blue-500 font-medium rounded-xl bg-surface aero-sm transition-all"
                                 >
                                     Edit
                                 </button>
                                 <button
                                     onClick={() => setDeletingWallet(wallet)}
                                     disabled={deleteMutation.isPending}
-                                    className="px-3 py-1 text-xs text-red-500 font-medium rounded-xl bg-[#e0e0e0] shadow-[3px_3px_6px_#bebebe,_-3px_-3px_6px_#ffffff] hover:shadow-[inset_3px_3px_6px_#bebebe,_inset_-3px_-3px_6px_#ffffff] active:scale-95 transition-all disabled:opacity-50"
+                                    className="px-3 py-1 text-xs text-red-500 font-medium rounded-xl bg-surface aero-sm transition-all disabled:opacity-50"
                                 >
                                     Delete
                                 </button>

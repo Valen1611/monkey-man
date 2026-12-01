@@ -12,6 +12,11 @@ export interface Transaction {
     toWalletId?: string | null;
     toWallet?: { id: string; name: string; color: string } | null;
     isAutomatic?: boolean;
+    /** Whether the amount was added to the wallet. Null on older rows (derive from the category). */
+    creditsWallet?: boolean | null;
+    /** SAVINGS-group only. amount > 0 = into savings, < 0 = back to the wallet. */
+    savingsAccountId?: string | null;
+    savingsAccount?: { id: string; name: string; color: string } | null;
 }
 
 export interface CreateTransactionPayload {
@@ -20,8 +25,9 @@ export interface CreateTransactionPayload {
     amount: number;
     categoryId: string;
     walletId: string;
-    toWalletId?: string;
+    toWalletId?: string | null;
     isAutomatic?: boolean;
+    savingsAccountId?: string | null;
 }
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:7070';

@@ -54,7 +54,7 @@ export default function BudgetCharts({ categories, budgets }: BudgetChartsProps)
             const entry = payload[0] as unknown as { percent?: number };
             const percent = typeof entry.percent === 'number' ? (entry.percent * 100).toFixed(1) + '%' : '';
             return (
-                <div className="bg-[#e0e0e0] px-4 py-2 rounded-xl shadow-[5px_5px_10px_#bebebe,_-5px_-5px_10px_#ffffff] text-sm border-none outline-none">
+                <div className="bg-surface px-4 py-2 rounded-xl aero text-sm border-none outline-none">
                     <p className="font-bold text-gray-700" style={{ color: data.color }}>{data.name}</p>
                     <p className="font-semibold text-gray-600">
                         {moneyFormat(data.value)} {percent && <span className="text-gray-400 font-normal ml-1">({percent})</span>}
@@ -71,11 +71,11 @@ export default function BudgetCharts({ categories, budgets }: BudgetChartsProps)
 
     return (
         <div className="flex flex-col gap-8 w-full max-w-lg mx-auto xl:max-w-none">
-            <div className="p-6 rounded-[20px] bg-[#e0e0e0] shadow-[inset_11px_11px_16px_#a4a4a4,_inset_-11px_-11px_10px_#ffffff] flex flex-col items-center">
+            <div className="p-6 rounded-2xl bg-surface aero-xl flex flex-col items-center">
                 <h3 className="text-lg font-bold text-gray-600 mb-8">Budget Distribution</h3>
-                <div className="relative w-[300px] h-[300px] rounded-full bg-[#e0e0e0] shadow-[5px_5px_15px_#bebebe,_-5px_-5px_15px_#ffffff] flex items-center justify-center">
+                <div className="relative w-[300px] h-[300px] rounded-full flex items-center justify-center">
                     {/* Inner Neumorphic Cutout (creates the doughnut hole, placed behind the chart so tooltips float above) */}
-                    <div className="absolute w-[100px] h-[100px] rounded-full bg-[#e0e0e0] shadow-[inset_5px_5px_10px_#bebebe,_inset_-5px_-5px_10px_#ffffff]" />
+                    <div className="absolute w-[100px] h-[100px] rounded-full bg-surface aero-in-lg" />
 
                     {/* The Multi-Level Pie Chart */}
                     <div className="absolute inset-0 z-10">
@@ -90,7 +90,7 @@ export default function BudgetCharts({ categories, budgets }: BudgetChartsProps)
                                     outerRadius={150}
                                     paddingAngle={0}
                                     dataKey="value"
-                                    stroke="#e0e0e0"
+                                    stroke="#f4f8fc"
                                     strokeWidth={3}
                                 >
                                     {groupData.map((entry, index) => (
@@ -107,7 +107,7 @@ export default function BudgetCharts({ categories, budgets }: BudgetChartsProps)
                                     outerRadius={105}
                                     paddingAngle={0}
                                     dataKey="value"
-                                    stroke="#e0e0e0"
+                                    stroke="#f4f8fc"
                                     strokeWidth={3}
                                 >
                                     {categoryData.map((entry, index) => (

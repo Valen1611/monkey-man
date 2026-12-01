@@ -45,14 +45,14 @@ export interface BudgetHistoryMonth {
 }
 
 export const statsService = {
-    async getMonthlyExpenses(): Promise<MonthlyExpense[]> {
-        const res = await apiFetch(`${API_URL}/api/stats/monthly-expenses`);
+    async getMonthlyExpenses(months = 6): Promise<MonthlyExpense[]> {
+        const res = await apiFetch(`${API_URL}/api/stats/monthly-expenses?months=${months}`);
         if (!res.ok) throw new Error('Failed to fetch stats');
         return res.json();
     },
 
-    async getBudgetHistory(): Promise<BudgetHistoryMonth[]> {
-        const res = await apiFetch(`${API_URL}/api/stats/budget-history`);
+    async getBudgetHistory(months = 6): Promise<BudgetHistoryMonth[]> {
+        const res = await apiFetch(`${API_URL}/api/stats/budget-history?months=${months}`);
         if (!res.ok) throw new Error('Failed to fetch budget history');
         return res.json();
     }
